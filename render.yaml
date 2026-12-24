@@ -1,23 +1,30 @@
 services:
-  # Backend API Service
+  # Backend API Service (API-only hash-locked deploy; prediction/readiness stay
+  # degraded 503 until issues #4 and #7 supply verified model artifacts.)
   - type: web
     name: heart-disease-api
     env: python
     region: oregon
     plan: free
-    buildCommand: cd backend && pip install -r requirements.txt
+    buildCommand: cd backend && pip install --require-hashes -r requirements-api.txt
     startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
     envVars:
+      - key: PYTHON_VERSION
+        value: '3.11.9'
       - key: API_TITLE
         value: Heart Disease Prediction API
       - key: API_VERSION
-        value: 1.0.0
+        value: '2.0.0'
       - key: API_HOST
         value: 0.0.0.0
       - key: LOG_LEVEL
         value: INFO
       - key: ALLOWED_ORIGINS
-        value: '["https://your-frontend-url.vercel.app","http://localhost:5173"]'
+        sync: false # Set explicit frontend origin(s) in Render dashboard
+      - key: ALLOWED_HOSTS
+        sync: false # Required for fail-closed TrustedHostMiddleware
+      - key: ENABLE_CREDENTIALS
+        value: 'false'
     healthCheckPath: /api/v1/health
 
   # Frontend Static Site  

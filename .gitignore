@@ -27,7 +27,16 @@ models/saved_models/
 *.h5
 *.keras
 *.pkl
+*.joblib
+*.skops
 logs/
 mlruns/
 *.db
+*.sqlite
+*.sqlite3
 *.log
+*.sarif
+*.pem
+*.key
+.ruff_cache/
+.mypy_cache/
