@@ -3,14 +3,13 @@ API endpoints for heart disease prediction.
 """
 
 from fastapi import APIRouter, HTTPException, BackgroundTasks
-from typing import Dict, Any
+from typing import Dict
 from datetime import datetime
 from loguru import logger
 
 from ...models.schemas import (
     PredictionRequest, 
     HeartDiseaseRiskPrediction, 
-    PatientHealthData,
     ModelHealthStatus
 )
 from ...services.ml_service import ml_service
@@ -22,34 +21,32 @@ router = APIRouter()
     "/predict",
     response_model=HeartDiseaseRiskPrediction,
     summary="Predict Heart Disease Risk",
-    description="Analyze patient health data and provide heart disease risk assessment with personalized recommendations."
+    description=(
+        "Non-clinical research prototype endpoint (not for medical diagnosis or "
+        "treatment). Returns a model score and risk tier label. Note: "
+        "`explain_prediction` is currently ignored unless the loaded predictor "
+        "has an initialized explainer."
+    ),
 )
 async def predict_heart_disease_risk(
     prediction_request: PredictionRequest,
     background_tasks: BackgroundTasks
 ) -> HeartDiseaseRiskPrediction:
     """
-    Predict heart disease risk for a patient.
-    
-    This endpoint analyzes comprehensive patient health data using an advanced
-    neural network model to assess heart disease risk. The response includes:
-    
-    - Binary risk prediction (at risk / not at risk)
-    - Risk probability score (0-1)
-    - Risk level categorization (Low/Moderate/High)
-    - Model confidence score
-    - Primary risk factors identified
-    - Protective factors present
-    - Personalized lifestyle recommendations
-    - Medical consultation recommendations
-    
+    Estimate a non-clinical research risk score for a synthetic or anonymized input.
+
+    This endpoint is a research prototype and is not intended for medical diagnosis
+    or treatment. `explain_prediction` is currently ignored unless the loaded
+    predictor has an initialized explainer. Recommendation lists are returned empty
+    for wire compatibility.
+
     Args:
-        prediction_request: Patient health data and prediction options
+        prediction_request: Input features and prediction options
         background_tasks: Background task handler for logging
-        
+
     Returns:
-        Comprehensive heart disease risk assessment
-        
+        Risk score, tier label, confidence score, and optional explanation lists
+
     Raises:
         HTTPException: If prediction fails or model is unavailable
     """
@@ -61,7 +58,7 @@ async def predict_heart_disease_risk(
         if not ml_service.is_model_loaded:
             raise HTTPException(
                 status_code=503,
-                detail="ML model not available. Service is initializing."
+                detail="ML model not available. Supply valid model artifacts and restart."
             )
         
         # Make prediction
@@ -69,12 +66,8 @@ async def predict_heart_disease_risk(
             prediction_request.patient_data
         )
         
-        # Log prediction in background (async)
-        background_tasks.add_task(
-            log_prediction_request,
-            prediction_request.patient_data,
-            prediction_result
-        )
+        # Log prediction completion in background without payload fields
+        background_tasks.add_task(log_prediction_request)
         
         logger.info("Heart disease prediction completed successfully")
         return prediction_result
@@ -82,10 +75,10 @@ async def predict_heart_disease_risk(
     except HTTPException:
         raise
     except Exception as error:
-        logger.error(f"Prediction endpoint failed: {error}")
+        logger.error("Prediction endpoint failed: {}", type(error).__name__)
         raise HTTPException(
             status_code=500,
-            detail=f"Prediction failed: {str(error)}"
+            detail="Prediction failed"
         )
 
 
@@ -152,24 +145,14 @@ async def retrain_model(background_tasks: BackgroundTasks) -> Dict[str, str]:
         )
 
 
-async def log_prediction_request(
-    patient_data: PatientHealthData,
-    prediction_result: HeartDiseaseRiskPrediction
-) -> None:
-    """Log prediction request for monitoring and analytics."""
+async def log_prediction_request() -> None:
+    """Log prediction completion without patient or prediction payload fields."""
     
     try:
-        # In production, this would log to a database or analytics service
-        logger.info(
-            f"PREDICTION_LOG: "
-            f"Age={patient_data.age}, "
-            f"Sex={'M' if patient_data.is_male else 'F'}, "
-            f"Risk={prediction_result.risk_probability:.3f}, "
-            f"Level={prediction_result.risk_level}"
-        )
+        logger.info("PREDICTION_LOG: completed total={}", ml_service.total_predictions)
         
     except Exception as error:
-        logger.warning(f"Failed to log prediction request: {error}")
+        logger.warning("Failed to log prediction request: {}", type(error).__name__)
 
 
 async def retrain_model_background() -> None:
