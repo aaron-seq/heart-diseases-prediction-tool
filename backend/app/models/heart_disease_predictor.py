@@ -4,24 +4,26 @@ Includes model training, prediction, and explainability features.
 """
 
 import numpy as np
-import pandas as pd
-import tensorflow as tf
 from tensorflow import keras
 from tensorflow.keras import layers, callbacks
 from sklearn.model_selection import train_test_split
-from sklearn.metrics import accuracy_score, roc_auc_score, classification_report, confusion_matrix
+from sklearn.metrics import accuracy_score, roc_auc_score, classification_report
 import shap
 import joblib
 import mlflow
 import mlflow.tensorflow
 from pathlib import Path
-from typing import Tuple, Dict, Any, Optional, List
+from typing import Dict, Any, Optional
 from loguru import logger
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 
-from ..utils.data_preprocessing import HeartDiseaseDataPreprocessor
+from ..utils.data_preprocessing import (
+    HeartDiseaseDataPreprocessor,
+    PREPROCESSING_VERSION,
+)
 from ..core.config import app_settings
+from .schemas import RISK_DECISION_THRESHOLD, classify_risk_level
 
 
 class EnhancedHeartDiseasePredictor:
@@ -153,7 +155,9 @@ class EnhancedHeartDiseasePredictor:
         )
         
         logger.info("Neural network architecture created and compiled")
-        logger.info(f"Model summary:\n{model.summary()}")
+        summary_lines = []
+        model.summary(print_fn=summary_lines.append)
+        logger.info("Model summary:\n{}", "\n".join(summary_lines))
         
         return model
     
@@ -179,24 +183,38 @@ class EnhancedHeartDiseasePredictor:
         mlflow.set_experiment(app_settings.mlflow_experiment_name)
         
         with mlflow.start_run():
-            # Load and prepare data
+            # Load raw dataset and split before fitting any preprocessor (no leakage).
             raw_dataset = self.data_preprocessor.load_raw_dataset(dataset_url)
-            processed_features, binary_target, feature_names = self.data_preprocessor.prepare_training_data(raw_dataset)
-            
-            # Split data for training and testing
-            (features_train, features_test, 
-             target_train, target_test) = train_test_split(
-                processed_features, binary_target,
-                test_size=0.2, 
-                random_state=42, 
-                stratify=binary_target
+            target_col = self.data_preprocessor.target_column_name
+            if raw_dataset[target_col].isna().any():
+                raise ValueError("Target column contains missing values")
+            stratify_target = (raw_dataset[target_col] > 0).astype(int)
+
+            train_df, test_df = train_test_split(
+                raw_dataset,
+                test_size=0.2,
+                random_state=42,
+                stratify=stratify_target,
             )
+
+            features_train, target_train, feature_names = (
+                self.data_preprocessor.prepare_training_data(train_df)
+            )
+            test_features_df = test_df.drop(target_col, axis=1)
+            features_test = self.data_preprocessor.preprocessing_pipeline.transform(
+                test_features_df
+            )
+            target_test = (test_df[target_col] > 0).astype(int).to_numpy()
             
             logger.info(f"Training set size: {features_train.shape[0]}")
             logger.info(f"Test set size: {features_test.shape[0]}")
             
             # Create model
             self.model = self._create_advanced_neural_network(features_train.shape[1])
+
+            model_dir = Path(app_settings.model_path)
+            model_dir.mkdir(parents=True, exist_ok=True)
+            checkpoint_path = str(model_dir / "best_heart_disease_model.h5")
             
             # Define callbacks for training
             training_callbacks = [
@@ -214,7 +232,7 @@ class EnhancedHeartDiseasePredictor:
                     verbose=1
                 ),
                 callbacks.ModelCheckpoint(
-                    filepath='best_heart_disease_model.h5',
+                    filepath=checkpoint_path,
                     monitor='val_auc',
                     mode='max',
                     save_best_only=True,
@@ -239,11 +257,11 @@ class EnhancedHeartDiseasePredictor:
             
             # Evaluate model performance
             test_predictions = self.model.predict(features_test)
-            binary_predictions = (test_predictions > 0.5).astype(int)
+            binary_predictions = (test_predictions > RISK_DECISION_THRESHOLD).astype(int)
             
             # Calculate metrics
-            accuracy = accuracy_score(target_test, binary_predictions)
-            roc_auc = roc_auc_score(target_test, test_predictions)
+            accuracy = float(accuracy_score(target_test, binary_predictions))
+            roc_auc = float(roc_auc_score(target_test, test_predictions))
             
             # Log metrics to MLflow
             mlflow.log_metric("test_accuracy", accuracy)
@@ -253,13 +271,15 @@ class EnhancedHeartDiseasePredictor:
             mlflow.tensorflow.log_model(self.model, "heart_disease_model")
             
             # Save model metadata
+            now_utc = datetime.now(timezone.utc)
             self.model_metadata = {
-                'model_version': f"v{datetime.now().strftime('%Y%m%d_%H%M%S')}",
-                'training_date': datetime.now().isoformat(),
+                'model_version': f"v{now_utc.strftime('%Y%m%d_%H%M%S')}",
+                'training_date': now_utc.isoformat(),
+                'preprocessing_version': PREPROCESSING_VERSION,
                 'test_accuracy': accuracy,
                 'test_roc_auc': roc_auc,
-                'feature_count': features_train.shape[1],
-                'training_samples': features_train.shape[0],
+                'feature_count': int(features_train.shape[1]),
+                'training_samples': int(features_train.shape[0]),
                 'feature_names': feature_names
             }
             
@@ -320,15 +340,10 @@ class EnhancedHeartDiseasePredictor:
         
         # Make prediction
         risk_probability = float(self.model.predict(processed_input)[0][0])
-        has_risk = risk_probability > 0.5
+        has_risk = risk_probability > RISK_DECISION_THRESHOLD
         
-        # Categorize risk level
-        if risk_probability < 0.3:
-            risk_level = "Low Risk"
-        elif risk_probability < 0.7:
-            risk_level = "Moderate Risk"
-        else:
-            risk_level = "High Risk"
+        # Categorize risk level using shared schema thresholds
+        risk_level = classify_risk_level(risk_probability)
         
         # Calculate confidence (distance from decision boundary)
         confidence_score = max(risk_probability, 1 - risk_probability)
@@ -388,6 +403,8 @@ class EnhancedHeartDiseasePredictor:
     
     def save_model(self, model_directory: str = None) -> None:
         """Save trained model and associated components."""
+        if self.model is None:
+            raise ValueError("Model not loaded or trained; cannot save.")
         
         if model_directory is None:
             model_directory = app_settings.model_path
@@ -405,31 +422,41 @@ class EnhancedHeartDiseasePredictor:
         
         # Save metadata
         metadata_file = model_path / "model_metadata.json"
-        with open(metadata_file, 'w') as f:
+        with open(metadata_file, 'w', encoding='utf-8') as f:
             json.dump(self.model_metadata, f, indent=2)
         
         logger.info(f"Model saved to {model_directory}")
     
     def load_model(self, model_directory: str = None) -> None:
-        """Load trained model and associated components."""
-        
+        """Load trained model and associated components atomically."""
         if model_directory is None:
             model_directory = app_settings.model_path
         
         model_path = Path(model_directory)
         
-        # Load Keras model
-        model_file = model_path / "heart_disease_model.h5"
-        self.model = keras.models.load_model(model_file)
+        try:
+            # Load into locals first so partial failures never leave mixed state.
+            model_file = model_path / "heart_disease_model.h5"
+            loaded_model = keras.models.load_model(model_file)
+            
+            preprocessor_file = model_path / "data_preprocessor.pkl"
+            loaded_preprocessor = joblib.load(preprocessor_file)
+            
+            loaded_metadata = {}
+            metadata_file = model_path / "model_metadata.json"
+            if metadata_file.exists():
+                with open(metadata_file, 'r', encoding='utf-8') as f:
+                    loaded_metadata = json.load(f)
+        except Exception:
+            self.model = None
+            self.data_preprocessor.preprocessing_pipeline = None
+            self.model_metadata = {}
+            self.shap_explainer = None
+            raise
         
-        # Load preprocessor
-        preprocessor_file = model_path / "data_preprocessor.pkl"
-        self.data_preprocessor.preprocessing_pipeline = joblib.load(preprocessor_file)
-        
-        # Load metadata
-        metadata_file = model_path / "model_metadata.json"
-        if metadata_file.exists():
-            with open(metadata_file, 'r') as f:
-                self.model_metadata = json.load(f)
+        self.model = loaded_model
+        self.data_preprocessor.preprocessing_pipeline = loaded_preprocessor
+        self.model_metadata = loaded_metadata
+        self.shap_explainer = None
         
         logger.info(f"Model loaded from {model_directory}")

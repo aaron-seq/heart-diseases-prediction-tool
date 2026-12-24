@@ -13,6 +13,11 @@ from sklearn.impute import SimpleImputer
 from loguru import logger
 
 
+PREPROCESSING_VERSION = "2.0.0-explicit-categorical"
+NUMERIC_FEATURES = ['age', 'trestbps', 'chol', 'thalach', 'oldpeak']
+CATEGORICAL_FEATURES = ['sex', 'cp', 'fbs', 'restecg', 'exang', 'slope', 'ca', 'thal']
+
+
 class HeartDiseaseDataPreprocessor:
     """Advanced preprocessing pipeline for heart disease data."""
     
@@ -90,13 +95,10 @@ class HeartDiseaseDataPreprocessor:
         """
         
         logger.info("Creating preprocessing pipeline...")
-        
-        # Separate features from target
-        features_df = dataframe.drop(self.target_column_name, axis=1)
-        
-        # Identify numeric and categorical features
-        numeric_feature_names = features_df.select_dtypes(include=[np.number]).columns.tolist()
-        categorical_feature_names = features_df.select_dtypes(exclude=[np.number]).columns.tolist()
+
+        # Use explicit numeric/categorical lists so integer-coded categories are one-hot encoded.
+        numeric_feature_names = NUMERIC_FEATURES
+        categorical_feature_names = CATEGORICAL_FEATURES
         
         logger.info(f"Numeric features: {numeric_feature_names}")
         logger.info(f"Categorical features: {categorical_feature_names}")
@@ -121,7 +123,7 @@ class HeartDiseaseDataPreprocessor:
         logger.info("Preprocessing pipeline created successfully")
         return self.preprocessing_pipeline
     
-    def prepare_training_data(self, dataframe: pd.DataFrame) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    def prepare_training_data(self, dataframe: pd.DataFrame) -> Tuple[np.ndarray, np.ndarray, list[str]]:
         """
         Prepare data for model training.
         
@@ -137,6 +139,8 @@ class HeartDiseaseDataPreprocessor:
         # Separate features and target
         feature_data = dataframe.drop(self.target_column_name, axis=1)
         target_data = dataframe[self.target_column_name]
+        if target_data.isna().any():
+            raise ValueError("Target column contains missing values")
         
         # Convert multi-class target to binary (0: no disease, 1: disease)
         binary_target = (target_data > 0).astype(int)
