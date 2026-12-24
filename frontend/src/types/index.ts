@@ -42,7 +42,7 @@ export type ThalassemiaType =
 export interface HeartDiseaseRiskPrediction {
   has_heart_disease_risk: boolean;
   risk_probability: number;
-  risk_level: string;
+  risk_level: 'Low Risk' | 'Moderate Risk' | 'High Risk';
   confidence_score: number;
   primary_risk_factors: string[];
   protective_factors: string[];
@@ -65,7 +65,7 @@ export interface ModelHealthStatus {
 }
 
 export interface APIHealthResponse {
-  status: string;
+  status: 'healthy' | 'degraded';
   timestamp: string;
   version: string;
   model_status: ModelHealthStatus;
