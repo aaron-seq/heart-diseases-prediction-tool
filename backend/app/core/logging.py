@@ -19,39 +19,43 @@ def configure_logging() -> list[int]:
         pass
 
     handler_ids: list[int] = []
-    handler_ids.append(
-        logger.add(
-            sys.stdout,
-            level=app_settings.log_level,
-            serialize=True,
-            diagnose=False,
-            backtrace=False,
-            enqueue=True,
+    try:
+        handler_ids.append(
+            logger.add(
+                sys.stdout,
+                level=app_settings.log_level,
+                serialize=True,
+                diagnose=False,
+                backtrace=False,
+                enqueue=True,
+            )
         )
-    )
 
-    log_file = app_settings.log_file.strip() if app_settings.log_file else ""
-    if log_file:
-        try:
-            log_path = Path(log_file)
-            log_path.parent.mkdir(parents=True, exist_ok=True)
-            handler_ids.append(
-                logger.add(
-                    str(log_path),
-                    rotation=app_settings.log_rotation,
-                    retention=app_settings.log_retention,
-                    level=app_settings.log_level,
-                    serialize=True,
-                    diagnose=False,
-                    backtrace=False,
-                    enqueue=True,
+        log_file = app_settings.log_file.strip() if app_settings.log_file else ""
+        if log_file:
+            try:
+                log_path = Path(log_file)
+                log_path.parent.mkdir(parents=True, exist_ok=True)
+                handler_ids.append(
+                    logger.add(
+                        str(log_path),
+                        rotation=app_settings.log_rotation,
+                        retention=app_settings.log_retention,
+                        level=app_settings.log_level,
+                        serialize=True,
+                        diagnose=False,
+                        backtrace=False,
+                        enqueue=True,
+                    )
                 )
-            )
-        except OSError as error:
-            logger.warning(
-                "File logging unavailable ({}); continuing with stdout only",
-                type(error).__name__,
-            )
+            except (OSError, ValueError) as error:
+                logger.warning(
+                    "File logging unavailable ({}); continuing with stdout only",
+                    type(error).__name__,
+                )
+    except Exception:
+        teardown_logging(handler_ids)
+        raise
 
     return handler_ids
 

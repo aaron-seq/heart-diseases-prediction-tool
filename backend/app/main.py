@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
@@ -18,6 +19,17 @@ from .core.config import app_settings
 from .core.logging import configure_logging, teardown_logging
 from .api.endpoints import prediction, health
 from .services.ml_service import ml_service
+
+
+def _security_headers(path: str) -> dict[str, str]:
+    headers = {
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "no-referrer",
+    }
+    if path == "/api/v1" or path.startswith("/api/v1/"):
+        headers["Cache-Control"] = "no-store"
+    return headers
 
 
 class SecurityHeadersMiddleware:
@@ -36,11 +48,8 @@ class SecurityHeadersMiddleware:
         async def send_with_headers(message):
             if message["type"] == "http.response.start":
                 headers = MutableHeaders(scope=message)
-                headers["X-Content-Type-Options"] = "nosniff"
-                headers["X-Frame-Options"] = "DENY"
-                headers["Referrer-Policy"] = "no-referrer"
-                if path.startswith("/api/v1/"):
-                    headers["Cache-Control"] = "no-store"
+                for key, value in _security_headers(path).items():
+                    headers[key] = value
             await send(message)
 
         await self.app(scope, receive, send_with_headers)
@@ -109,6 +118,23 @@ def create_application() -> FastAPI:
         prediction.router, tags=["Heart Disease Prediction"], prefix="/api/v1"
     )
 
+    # Sanitize validation errors: omit raw input (prevents payload echo and NaN/Inf 500s).
+    @app.exception_handler(RequestValidationError)
+    async def validation_exception_handler(request, exc: RequestValidationError):
+        sanitized_errors = [
+            {
+                "loc": list(err.get("loc", ())),
+                "msg": str(err.get("msg", "Invalid value")),
+                "type": str(err.get("type", "value_error")),
+            }
+            for err in exc.errors()
+        ]
+        return JSONResponse(
+            status_code=422,
+            content={"detail": sanitized_errors},
+            headers=_security_headers(request.url.path),
+        )
+
     # Global exception handler
     @app.exception_handler(Exception)
     async def global_exception_handler(request, exc):
@@ -119,6 +145,7 @@ def create_application() -> FastAPI:
                 "detail": "Internal server error",
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             },
+            headers=_security_headers(request.url.path),
         )
 
     # Root endpoint

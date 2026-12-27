@@ -120,6 +120,17 @@ test('HTTP 200 degraded response displays degraded status without alert', async 
   await expect(page.locator('pre')).toContainText('"status": "degraded"')
 })
 
+test('unexpected HTTP 200 payload displays error with alert', async ({ page, baseURL }, testInfo) => {
+  const apiURL = getApiURL(testInfo.project.name, baseURL)
+  await routeOnlyAppAndHealth(page, baseURL, apiURL, async (route) => {
+    await route.fulfill({ status: 200, contentType: 'text/html', body: '<html>SPA fallback</html>' })
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Ping API' }).click()
+  await expect(page.getByRole('status')).toContainText('error')
+  await expect(page.getByRole('alert')).toContainText('Unexpected health response format')
+})
+
 for (const failure of ['HTTP 503', 'network'] as const) {
   test(`${failure} error is shown and a later request recovers`, async ({ page, baseURL }, testInfo) => {
     const apiURL = getApiURL(testInfo.project.name, baseURL)

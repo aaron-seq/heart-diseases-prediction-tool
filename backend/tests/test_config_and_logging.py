@@ -61,6 +61,9 @@ def test_unknown_os_env_var_does_not_fail_settings(monkeypatch):
         "http://example.com/path",
         "http://example.com?q=1",
         "http://example.com#frag",
+        "http://example.com?",
+        "http://example.com#",
+        "http://example.com:",
         "http://user:pass@example.com",
         "not-a-url",
         "http://",
@@ -84,19 +87,41 @@ def test_allowed_origins_validator_accepts_valid(monkeypatch):
     ]
 
 
-@pytest.mark.parametrize("hosts", [[], ["*"], ["localhost", "*"], [""], ["   "]])
+@pytest.mark.parametrize(
+    "hosts",
+    [
+        [],
+        ["*"],
+        ["*.evil.example"],
+        ["localhost", "*"],
+        [""],
+        ["   "],
+        ["http://localhost"],
+        ["localhost:8000"],
+        ["localhost/path"],
+    ],
+)
 def test_allowed_hosts_validator_rejects_empty_and_wildcard(monkeypatch, hosts):
     config_mod = _fresh_config_module(monkeypatch)
     with pytest.raises(ValidationError):
         config_mod.ApplicationSettings(_env_file=None, allowed_hosts=hosts)
 
 
+def test_allowed_hosts_validator_strips_whitespace(monkeypatch):
+    config_mod = _fresh_config_module(monkeypatch)
+    settings = config_mod.ApplicationSettings(
+        _env_file=None, allowed_hosts=[" localhost ", "127.0.0.1"]
+    )
+    assert settings.allowed_hosts == ["localhost", "127.0.0.1"]
+
+
 def test_log_level_validator_normalizes_and_rejects(monkeypatch):
     config_mod = _fresh_config_module(monkeypatch)
     settings = config_mod.ApplicationSettings(_env_file=None, log_level="debug")
     assert settings.log_level == "DEBUG"
-    with pytest.raises(ValidationError):
-        config_mod.ApplicationSettings(_env_file=None, log_level="VERBOSE_NOISE")
+    for bad_level in ("VERBOSE_NOISE", "SUCCESS"):
+        with pytest.raises(ValidationError):
+            config_mod.ApplicationSettings(_env_file=None, log_level=bad_level)
 
 
 def test_importing_app_main_creates_no_logs_dir(tmp_path):
@@ -211,6 +236,23 @@ def test_configure_logging_file_sink_oserror_falls_back(monkeypatch, tmp_path):
     blocker = tmp_path / "not-a-dir"
     blocker.write_text("x", encoding="utf-8")
     monkeypatch.setattr(config_mod.app_settings, "log_file", str(blocker / "app.log"))
+    monkeypatch.setattr(config_mod.app_settings, "log_level", "INFO")
+
+    ids = logging_mod.configure_logging()
+    try:
+        assert isinstance(ids, list)
+        assert len(ids) == 1
+    finally:
+        logging_mod.teardown_logging(ids)
+
+
+def test_configure_logging_invalid_rotation_falls_back_without_leak(
+    monkeypatch, tmp_path
+):
+    config_mod = _fresh_config_module(monkeypatch)
+    logging_mod = _fresh_logging_module(monkeypatch, config_mod)
+    monkeypatch.setattr(config_mod.app_settings, "log_file", str(tmp_path / "rot.log"))
+    monkeypatch.setattr(config_mod.app_settings, "log_rotation", "not-a-duration")
     monkeypatch.setattr(config_mod.app_settings, "log_level", "INFO")
 
     ids = logging_mod.configure_logging()

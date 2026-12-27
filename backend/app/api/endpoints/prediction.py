@@ -101,7 +101,7 @@ async def get_model_health_status() -> ModelHealthStatus:
         return model_status
         
     except Exception as error:
-        logger.error(f"Failed to get model status: {error}")
+        logger.error("Failed to get model status: {}", type(error).__name__)
         raise HTTPException(
             status_code=500,
             detail="Failed to retrieve model status"

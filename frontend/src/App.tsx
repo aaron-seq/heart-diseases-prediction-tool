@@ -15,6 +15,9 @@ export default function App() {
     setMessage('')
     try {
       const data = await heartDiseaseAPI.getHealthStatus()
+      if (data?.status !== 'healthy' && data?.status !== 'degraded') {
+        throw new Error('Unexpected health response format.')
+      }
       setMessage(JSON.stringify(data, null, 2))
       setStatus(data.status === 'healthy' ? 'ok' : 'degraded')
     } catch (error: unknown) {

@@ -144,6 +144,35 @@ def test_schema_openapi_bounds_and_extra_forbid(client, patient_data):
         with pytest.raises(ValidationError):
             PatientHealthData(**payload)
 
+    # Raw HTTP non-RFC-8259 JSON floats must return sanitized 422 (never 500) with headers.
+    for token in ("NaN", "Infinity", "-Infinity"):
+        raw = (
+            '{"patient_data":{"age":55,"is_male":true,'
+            '"chest_pain_type":"typical_angina","resting_blood_pressure":130,'
+            '"serum_cholesterol":245,"fasting_blood_sugar_over_120":false,'
+            '"resting_ecg_results":"normal","maximum_heart_rate_achieved":150,'
+            '"exercise_induced_angina":false,'
+            f'"st_depression_exercise":{token},'
+            '"st_slope_peak_exercise":"upsloping","major_vessels_colored":0,'
+            '"thalassemia_type":"normal"}}'
+        ).encode("utf-8")
+        resp = client.post(
+            "/api/v1/predict",
+            content=raw,
+            headers={"content-type": "application/json"},
+        )
+        assert resp.status_code == 422
+        assert resp.headers.get("x-content-type-options") == "nosniff"
+        assert resp.headers.get("cache-control") == "no-store"
+        for err in resp.json()["detail"]:
+            assert "input" not in err
+
+    from app.models.schemas import classify_risk_level
+
+    for bad_prob in (float("nan"), float("inf"), float("-inf")):
+        with pytest.raises(ValueError):
+            classify_risk_level(bad_prob)
+
 
 def test_response_and_health_schema_constraints(application_modules):
     from app.models.schemas import (

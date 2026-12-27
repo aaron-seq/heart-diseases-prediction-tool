@@ -113,6 +113,10 @@ def test_global_exception_handler_returns_utc_iso_timestamp(
         resp = test_client.get("/api/v1/health")
     assert resp.status_code == 500
     assert "SECRET_BOOM" not in resp.text
+    assert resp.headers.get("x-content-type-options") == "nosniff"
+    assert resp.headers.get("x-frame-options") == "DENY"
+    assert resp.headers.get("referrer-policy") == "no-referrer"
+    assert resp.headers.get("cache-control") == "no-store"
     parsed = datetime.fromisoformat(resp.json()["timestamp"])
     assert parsed.tzinfo is not None
     assert parsed.utcoffset() == timedelta(0)

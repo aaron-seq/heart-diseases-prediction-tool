@@ -3,6 +3,7 @@ Application configuration settings.
 Handles environment variables and application settings.
 """
 
+import ipaddress
 from typing import Optional
 from urllib.parse import urlsplit
 
@@ -11,7 +12,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 VALID_LOG_LEVELS = frozenset(
-    {"TRACE", "DEBUG", "INFO", "SUCCESS", "WARNING", "ERROR", "CRITICAL"}
+    {"TRACE", "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}
 )
 
 
@@ -89,20 +90,40 @@ class ApplicationSettings(BaseSettings):
                 raise ValueError(
                     f"CORS origin must not include path, query, or fragment: {origin!r}"
                 )
+            if "?" in origin or "#" in origin or origin.endswith(":"):
+                raise ValueError(
+                    f"CORS origin must not include trailing delimiters: {origin!r}"
+                )
         return origins
 
     @field_validator("allowed_hosts")
     @classmethod
     def validate_allowed_hosts(cls, hosts: list[str]) -> list[str]:
-        """Disallow empty host lists and wildcard hosts."""
+        """Disallow empty host lists, wildcards, schemes, paths, userinfo, and ports."""
         if not hosts:
             raise ValueError("allowed_hosts must not be empty")
+        normalized_hosts: list[str] = []
         for host in hosts:
-            if not isinstance(host, str) or not host.strip():
+            if not isinstance(host, str):
                 raise ValueError(f"Invalid allowed host: {host!r}")
-            if host.strip() == "*":
-                raise ValueError("Wildcard allowed_hosts entry '*' is not allowed")
-        return hosts
+            cleaned = host.strip()
+            if not cleaned:
+                raise ValueError(f"Invalid allowed host: {host!r}")
+            if "*" in cleaned:
+                raise ValueError(f"Wildcard allowed_hosts entry is not allowed: {host!r}")
+            if any(ch in cleaned for ch in ("://", "/", "\\", "@", "?", "#")) or any(
+                ch.isspace() for ch in cleaned
+            ):
+                raise ValueError(f"Allowed host must be a bare hostname or IP: {host!r}")
+            try:
+                ipaddress.ip_address(cleaned)
+            except ValueError:
+                if ":" in cleaned:
+                    raise ValueError(
+                        f"Allowed host must not include a port: {host!r}"
+                    )
+            normalized_hosts.append(cleaned)
+        return normalized_hosts
 
     @field_validator("log_level")
     @classmethod

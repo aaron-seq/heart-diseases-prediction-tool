@@ -3,6 +3,7 @@ Pydantic schemas for request/response models.
 """
 
 from enum import Enum
+import math
 from typing import List, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -17,6 +18,8 @@ RiskLevel = Literal["Low Risk", "Moderate Risk", "High Risk"]
 
 def classify_risk_level(risk_probability: float) -> RiskLevel:
     """Classify a risk probability into a non-clinical risk tier label."""
+    if not math.isfinite(risk_probability):
+        raise ValueError("risk_probability must be finite")
     if risk_probability < LOW_RISK_THRESHOLD:
         return "Low Risk"
     if risk_probability < HIGH_RISK_THRESHOLD:
