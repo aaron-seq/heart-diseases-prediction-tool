@@ -1,249 +1,143 @@
 # Engineering evidence and test strategy
 
-Verified 2026-11-04 (Asia/Kolkata). Baseline `3583203526f414cdeab50b81bdf1851bc6d32d3a`;
-frontend implementation `8007ce0` (same frontend content as agent `0254508`).
-Delivery state and continuation: [checkpoint](product/PROJECT-STATUS.md).
-This is a bounded engineering assessment, not clinical validation or a complete
-security audit. No deployed/shared service was tested.
+Last updated: 2026-12-24 (Asia/Kolkata). Prior milestones verified 2026-11-04
+(Asia/Kolkata). Baseline `3583203526f414cdeab50b81bdf1851bc6d32d3a`.
+Delivery state and continuation: [PROJECT-STATUS.md](product/PROJECT-STATUS.md).
+This is a bounded engineering record, **not** clinical validation, a complete
+security audit, or independent human approval. No deployed/shared service was
+tested.
 
-The frontend records below describe the first milestone. The subsequent
-[API startup milestone](#api-startup-milestone) records the new backend behavior.
+Sections: [Baseline and M1 frontend](#baseline-and-m1-frontend-2026-11-04) ·
+[API startup milestone](#api-startup-milestone) ·
+[Milestone 3 hardening and contracts](#milestone-3-hardening-and-contracts).
 
-## Baseline and scope
+## Baseline and M1 frontend (2026-11-04)
 
-The initial working tree was clean. No checkpoint, lockfile, license file or
-security policy was tracked. All 21 original issues/PRs (open and closed) were
-inventoried; no open PR required integration. Existing issues were reused.
-
-The discovery agent mapped FastAPI → service → local model/preprocessor and
-training dataset/artifact boundaries, plus the React health screen. The baseline
-agent ran checks with a restricted environment and disposable CWD. The parent
-verified material source claims, live GitHub state and retained final checks.
-
-| Baseline check | Actual result / provenance |
-| --- | --- |
-| `python -m pytest backend/tests -v -p no:cacheprovider` | Agent-run, exit 4 before collection: TensorFlow unavailable. No assertions passed. Parent reviewed import chain. |
-| `npm ci --ignore-scripts --dry-run --no-audit --no-fund` | Agent-run, exit 1: missing lockfile. |
-| `npm run type-check`, `npm run build` | Agent-run, exit 1: dependencies/`tsc` unavailable. |
-| Main CI at `3583203` | Parent inspected [published run](https://github.com/aaron-seq/heart-diseases-prediction-tool/actions/runs/20487450254): frontend/backend failures, Docker skipped. Quality/scanner job success does not establish passing checks because failures were masked. |
-
-Backend request/lifespan, dependency, container and held-out-preprocessing gaps
-are recorded in [#7](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/7),
-[#4](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/4),
-[#9](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/9),
-[#12](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/12) and
-[#6](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/6).
-No full ML installation, training, evaluation, notebook execution or Docker run
-was performed. Python 3.11.9 is available but its ML environment is not configured.
-
-## Frontend validation
-
-Parent personally ran these on the integrated frontend, Windows x64,
-Node 22.18.0, npm 11.6.2, Vite 6.4.5, Playwright 1.64.1 and Chromium 156.0.8078.4:
-
-| Command, from `frontend/` | Result |
-| --- | --- |
-| `npm ci --no-audit --no-fund` | Exit 0, 277 packages installed from lockfile; reviewed install-hook inventory (esbuild, optional macOS fsevents). |
-| `npm run lint` | Exit 0; enforced ESLint assertions. |
-| `npm run type-check` | Exit 0. |
-| `npm run build` | Exit 0; production bundle built. |
-| `npm test` | Exit 0; 6 Chromium tests, no retries. |
-| `npm audit --audit-level=high --json --fetch-retries=0 --fetch-timeout=15000` | Exit 0; 15 moderate development paths, zero high/critical. |
-| `npm audit --omit=dev --json --fetch-retries=0 --fetch-timeout=15000` | Exit 0; zero runtime dependency alerts detected. |
-
-Runtime checks used a Windows environment allowlist, temporary home/npm config,
-and no credential variables. The production test server disables `.env` loading
-and strips host environment variables before importing Vite. This is process
-hygiene, not OS-level sandbox isolation. The initial parent launcher failed before
-lint because npm rejected one file being used for both user/global config; using
-separate empty files fixed the harness. It was not a product-test failure.
-
-The implementer observed Red: the original rendered button remained enabled
-during a pending request. After the fix, all six tests passed. The fresh verifier
-reran the browser suite, lint and types; independently built using the real Vite
-environment value; forced ten pending clicks; and checked path-prefix/trailing-
-slash normalization, HTTP 500 recovery and stale-response clearing. Parent
-reviewed the source and test assertions. These agents are delegated perspectives
-from the same system, not independent human review.
-
-| Requirement / invariant | Test and oracle | Boundary / limitation |
-| --- | --- | --- |
-| FR-001: correct destination | `tests/health.spec.ts`, both projects: exact expected URL, unexpected requests rejected | Same-origin and configured local origin with trailing slash; requests intercepted, no real backend/CORS validation |
-| FR-001: one pending request | Same test: count remains one, loading status and disabled button, ready again after completion | Fresh reviewer additionally forced DOM-enabled clicks |
-| FR-001: failure/recovery | HTTP 503 and network failure, visible error, subsequent success; exact two calls | Timeout path and deployed proxy failures untested |
-| NFR-001 | Lock install, lint/types/build and browser commands above; CI matrix Node 22/24 | Local execution only Node 22/Windows; hosted results must match current PR head |
-| NFR-002 | Parent source review and relative-link/JSON/YAML checks | No model accuracy, clinical utility or production-readiness result |
-
-Browser tests build production bundles for both configurations and intercept
-only synthetic local fixtures. They do not demonstrate an actual frontend →
-backend → trained model journey. Accessibility coverage is limited to named
-controls/live status and disabled state; keyboard/screen-reader, mobile, other
-browsers, scale, latency, deployment and recovery remain untested.
-
-## Threat model and security coverage
-
-| Asset / boundary | Control and selected verification | Coverage |
-| --- | --- | --- |
-| Browser → API destination and failure state | Reuse typed client, public build-time origin, one in-flight request and error recovery | Browser contract verified with fixtures; deployed TLS/CORS not tested |
-| Patient input → model and logs | Existing Pydantic validation; API/runtime issues above | Source reviewed; private follow-up retains sensitive detail; no real data used |
-| Operator model artifacts / training data | Existing filesystem/network trust assumptions | Code review only; artifact provenance, deserialization trust, fallback training and evaluation unresolved |
-| CI / dependency authors → build | Reviewed scripts, committed lock, official action SHAs, frontend job `contents: read`, no privileged trigger added | Frontend workflow reviewed; legacy backend/scanner jobs and repository rules remain separate |
-| Credentials → source/history | `.env`/models/logs ignored; redacted checks below | Limited patterns only; no specialist secret scanner available |
-
-Selected reference: [ASVS 5.0.0 frontend controls](https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x12-V3-Web-Frontend-Security.md)
-3.4.2 for trusted CORS origins; [error handling](https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x25-V16-Security-Logging-and-Error-Handling.md)
-16.5.2–16.5.3 for dependency failure behavior. Actual deployed CORS verification
-under [WSTG v4.2 CLIENT-07](https://wstg.owasp.org/v4.2/4-Web_Application_Security_Testing/11-Client-side_Testing/07-Testing_Cross_Origin_Resource_Sharing/)
-is not completed. No conformance or full-domain pass is claimed. Account/tenant,
-payment, database and webhook tests are not applicable to implemented workflows;
-there is no corresponding product subsystem.
-
-Parent personally reran Bandit 1.9.4 on backend source: one B104 bind-address
-alert, medium scanner severity; it is not a demonstrated vulnerability. Parent
-reran pip-audit 2.10.1 with `--no-deps --disable-pip -r
-backend/requirements-runtime.txt --format json`: exit 1, 21 raw rows across four
-direct packages with duplicates. Exact dependency applicability/severity and
-transitives remain unresolved; restricted artifacts retain details. These scans
-were also run by the baseline agent. No clean-backend claim follows.
-
-Parent checked common provider-token/private-key patterns in HEAD and all 97
-revisions reachable from baseline `3583203` (including that revision): zero candidate files for those patterns. No live
-credential validation was attempted. This deliberately limited search does not
-replace Gitleaks/TruffleHog or prove no secrets exist. Specialist secret, container,
-Actions and dynamic scanners were unavailable/not run. Dependabot alerts and
-secret scanning were disabled; code-scanning alert inventory was empty. No
-settings were enabled or permissions broadened.
-
-Frontend residual advisory triage is [issue #23](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/23).
-Fifteen paths are not fifteen independently confirmed vulnerabilities. The
-[upstream moderate advisory](https://github.com/isaacs/minimatch/security/advisories/GHSA-g3hv-75wg-m249)
-names 10.2.6/optimization level 2, while npm applies a broader range to our 3.x/9.x
-development copies; reachable conditions remain unresolved. No suppression was
-added. The narrow 9.0.7 override addresses separate published high alerts using
-[upstream patched-version guidance](https://github.com/isaacs/minimatch/security/advisories/GHSA-7r86-cg39-jmmj).
-
-New tooling provenance: Vite/plugin-react (vitejs, MIT), Playwright
-(microsoft/playwright, Apache-2.0), minimatch (isaacs/minimatch, ISC). Package
-metadata/source and upstream migration/advisory guidance were reviewed. No new
-runtime framework or assets were introduced. This does not establish project,
-dataset or model redistribution rights; [#22](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/22)
-records that gap.
-
-## Delivery and tracking controls
-
-[Project 13](https://github.com/users/aaron-seq/projects/13) is private, owned by
-`aaron-seq`, linked to this repository. Linked issues remain public. Status is
-manual: Todo=captured, Ready=selected, In Progress=implementation/validation,
-In review / Retest=reviewable with acceptance/integration pending, Done=acceptance
-and integration verified. P0/P1/P2/P3 mean critical/high/normal/low priority.
-No dates, assignments, automations or outcome forecasts were invented.
-
-Saved Overview/Execution/Roadmap-and-backlog/Review-and-retest views and filters
-were read back through GitHub GraphQL. The API exposes no grouping input here;
-board grouping/UI behavior remains unverified. No Insights chart is claimed.
-No branch-protection/required-check setting was changed or verified. Current-head
-CI and review state belong in the PR and Project, not inferred from workflow YAML.
+- **Baseline `3583203`:** `pytest` exited 4 before collection (TensorFlow unavailable); `npm ci` / `type-check` / `build` exited 1 (missing lockfile/deps); [published main CI run 20487450254](https://github.com/aaron-seq/heart-diseases-prediction-tool/actions/runs/20487450254) showed frontend/backend failures and skipped Docker.
+- **M1 frontend (`8ab0e12`, Draft PR #24, Milestone 1):** Node 22.18.0, npm 11.6.2, Vite 6.4.5, Playwright 1.64.1, Chromium 156.0.8078.4 on Windows x64. `npm ci` (277 packages), `lint`, `type-check`, `build`, `npm test` (6 Chromium tests, no retries), `npm audit --omit=dev` (0 alerts), and `npm audit --audit-level=high` (15 moderate dev-only `minimatch` paths, 0 high/critical) exited 0.
+- **Baseline Bandit / pip-audit:** Bandit 1.9.4 flagged one medium `B104` bind-address alert on backend source (not a demonstrated vulnerability). Initial `pip-audit 2.10.1 --no-deps --disable-pip -r backend/requirements-runtime.txt` exited 1 (21 raw rows across 4 direct packages).
+- **Baseline limited regex secret scan:** 0 candidate files across HEAD and 97 revisions reachable from `3583203`. Does not replace Gitleaks/TruffleHog.
+- **Red/Green summary:** Red observed the button staying enabled during an in-flight request; fixed in `App.tsx`. Agent review is delegated same-system perspective, not independent human approval.
 
 ## API startup milestone
 
-Primary [issue #12](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/12),
-[milestone 2](https://github.com/aaron-seq/heart-diseases-prediction-tool/milestone/2).
-Base `8ab0e12` / reviewed frontend PR #24; implementation `6341b68` followed by
-workflow/documentation review. No main-branch merge or deployment is implied.
-Metadata validation is fixed in `6a5bb3f`; subsequent delivery changes are
-workflow/docs only. The fresh verifier reran all 29 tests and the real Uvicorn
-smoke, reproduced the original null-metadata case as degraded, and verified
-null-to-valid recovery through health/readiness/prediction with zero training.
-No concrete regression remained within that tested scope.
+Verified 2026-11-04 on `codex/12-offline-api-startup` (`1a37691`, Draft PR #25,
+stacked on `8ab0e12` / PR #24; Milestone 2, issue `#12`).
 
-Problem: schema imports eagerly imported the scientific model module, and a load
-failure triggered training before the lifespan could yield. Parent reproduced
-five failures with a training spy that raises instead of doing work: three load
-errors aborted startup, a failed reload attempted training, and readiness returned
-200 while unavailable. Eight normal contract tests passed in that Red run.
-Fresh same-system review then reproduced a metadata edge case: a successful load
-with JSON-null metadata broke health/status while readiness remained true. Parent
-observed ten further Red metadata cases and validated metadata before declaring
-ready. Non-object/wrong-typed metadata and non-finite/out-of-range accuracy are
-rejected; numeric accuracy boundaries 0/1 remain valid. This is an artifact
-contract check, not a validation of model quality.
-
-Decision: defer model construction; initialize readiness false, load supplied
-artifacts, and retain degraded availability on any load error. Never train from
-startup. Readiness now returns HTTP 503 when unavailable, preserving its JSON
-shape; health/liveness remain available, and prediction already rejects with 503.
-Successful controlled loading still runs through the actual app/lifespan/service.
-The service accepts an injected predictor for contract tests; production still
-constructs the original model. No fake predictor is shipped as runtime behavior.
-
-Retaining automatic training would preserve network/computation side effects and
-hide artifact failures. Bundling or replacing a model would require provenance,
-evaluation and licensing evidence that is absent. This slice adds no model/data
-asset or clinical/performance claim. Reverting restores the earlier startup
-failure/training behavior and must be reassessed before any deployment.
-
-| Requirement / oracle | Retained check | Coverage / limit |
-| --- | --- | --- |
-| FR-002: import API without ML | `tests/test_import_boundary.py` blocks scientific imports in a fresh process | Real schema/app imports; startup loading tested separately |
-| FR-002: unavailable model never trains | `tests/test_startup.py`: missing file, invalid model and missing-dependency load errors; factory error; failed reload and invalid metadata | Controlled predictor spies; real handlers/status/503, no real corrupt Keras artifact parsed |
-| FR-002: valid controlled path preserved | `tests/test_prediction.py`, `tests/test_health.py` | Exact request/mapping/response and lifespan load count; no real neural inference |
-| NFR-003: actual server without ML | `python tests/smoke_api.py` | Real Uvicorn, TCP/HTTP, JSON-origin config, health/liveness, readiness and valid prediction 503; ML packages/artifacts absent |
-| NFR-003: reproducible dependencies | API/test `.in` files and hash locks, clean install, `pip check`, dedicated CI | API-only profiles; full ML requirements remain unresolved under #4 |
-
-Parent personally ran on Windows x64/Python 3.11.9 in a new isolated environment:
-
-```sh
-python -m pip install --require-hashes -r requirements-api.txt
-python -m pip install --require-hashes -r requirements-api-test.txt
-python -m pip check
-python -m pytest tests -q -p no:cacheprovider
-python tests/smoke_api.py
-```
-
-Installs/check exit 0; **29 tests pass**, with 13 library/config deprecation
-warnings retained. Actual Uvicorn smoke exits 0 after graceful shutdown and temp
-cleanup. Missing NumPy/pandas/TensorFlow/scikit-learn/SHAP/MLflow is asserted by
-the smoke checker. A first subprocess-based smoke passed HTTP assertions but
-failed Windows log-file cleanup; the retained checker uses a gracefully stopped
-Uvicorn thread and explicitly closes logging. No cleanup error is suppressed.
-No orphaned test server remained when checked.
-
-Parent also ran `python -m ruff check` with `--select E9,F` on affected app files
-and tests, and `python -m black --check backend/tests`: both pass. JSON/YAML and
-Render's `ALLOWED_ORIGINS` JSON value were parsed. No frontend source changed, so
-its previously verified checks were not rerun solely for backend work.
-
-Dependency decision: reuse the locally proven FastAPI 0.141.1, Pydantic 2.11.3,
-settings 2.3.0, Uvicorn 0.34.0 and Loguru 0.7.3 API versions. Pin Starlette 1.3.1
-for the tested HTTPX 0.28 adapter; its deprecation warning is visible. Compile
-complete pinned/hash-checked API and test graphs, retaining Windows-only markers.
-Direct package names/source links/licenses were checked against PyPI and upstream
-repositories. This profile deliberately excludes inference/training libraries;
-the contradictory full-runtime pins are not silently replaced or declared fixed.
-
-The initially considered pytest 8.3.4 test pin triggered
-[GHSA-6w46-j5rx-g56g](https://github.com/advisories/GHSA-6w46-j5rx-g56g).
-The [upstream 9.0.3 release](https://github.com/pytest-dev/pytest/releases/tag/9.0.3)
-and advisory identify the patched version. The test lock uses 9.0.3; the full
-suite was rerun. No extra pytest plugins are needed by this profile. Parent
-pip-audit 2.10.1 scans of both final flattened locks returned **zero known alerts**
-(exit 0); the initial duplicated pytest rows represented one advisory. Scope is
-lock entries, excluding bootstrap tools and the separate full ML environment.
-No exploit or global security conclusion follows from these scan results.
-
-Lock maintenance uses pip-tools 7.5.2 in a separate tooling environment, Python
-3.11, following [official hash/layered-requirements guidance](https://pip-tools.pypa.io/en/stable/):
+- **Problem & fix:** Deferred scientific-stack imports (`6341b68`), initialized readiness `false`, returned HTTP 503 on `/api/v1/ready` and `/api/v1/predict` without training on startup, and rejected invalid/null metadata (`6a5bb3f`).
+- **M2 verification (Windows x64, Python 3.11.9):** Red showed 5 startup/readiness failures and later 10 metadata failures. Final clean install (`requirements-api.txt`, `requirements-api-test.txt`), `pip check`, **29 passed** (13 warnings), `tests/smoke_api.py` (real loopback Uvicorn, ML packages absent), Ruff `E9,F`, and Black (`tests/`) exited 0.
+- **Lock provenance & audit:** Compiled with `pip-tools` 7.5.2; initial `pytest 8.3.4` advisory (`GHSA-6w46-j5rx-g56g`) patched to `9.0.3`. Both final flattened API locks passed `pip-audit 2.10.1` with 0 alerts. Hosted Linux Python 3.11/3.13 jobs passed at `171531d` in [CI run 41780315242](https://github.com/aaron-seq/heart-diseases-prediction-tool/actions/runs/41780315242).
 
 ```sh
 python -m piptools compile --generate-hashes --strip-extras --no-header --no-emit-index-url --no-emit-trusted-host --pip-args=--only-binary=:all: --output-file requirements-api.txt requirements-api.in
 python -m piptools compile --generate-hashes --strip-extras --no-header --no-emit-index-url --no-emit-trusted-host --pip-args=--only-binary=:all: --output-file requirements-api-test.txt requirements-api-test.in
 ```
 
-The dedicated API workflow uses ordinary `pull_request`/main-push events,
-`contents: read`, official SHA-pinned actions and Python 3.11/3.13. It does not
-relax the existing ML/backend workflow or claim branch protection. Inspect the
-current PR head for hosted results. [FastAPI lifespan testing guidance](https://fastapi.tiangolo.com/advanced/testing-events/)
-supports the explicit TestClient context used here. Remaining: real trained-model
-loading/inference and calibration, full ML locks/advisories, Docker (local daemon
-unavailable), deployed behavior, scale and recovery. Licensing remains unresolved
-by the owner's explicit decision in #22.
+## Milestone 3 hardening and contracts
+
+Date: 2026-12-24 (Asia/Kolkata). Working branch
+`fix/milestone-3-hardening-contracts`, stacked on `1a37691` (Draft PR #25) →
+`8ab0e12` (Draft PR #24) → `main` `3583203`. Integration merge commit
+`5f9fc45` combines:
+
+- `ac42ed4` (`m3/frontend`: 9 files)
+- `9c499bb` (`m3/backend`: 14 files)
+- `ddb705e` (`m3/infra-nb`: 8 files)
+
+All M3 slice test and scan results below are agent-run on their slice commits;
+the **Post-polish integrated run** subsection records the integrated tree after
+review fixes (parent-run + fresh adversarial retest). Agent review is not
+independent human approval. Related decisions:
+[ADR 0001](adr/0001-m3-security-and-contract-hardening.md) ·
+[DECISIONS.md](product/DECISIONS.md) ·
+[THREAT-MODEL.md](security/THREAT-MODEL.md) ·
+[GAP-AUDIT.md](product/GAP-AUDIT.md).
+
+### Backend results (Windows x64, Python 3.11.9, API-only hash locks)
+
+| Check | Result |
+| --- | --- |
+| Baseline (pre-M3) | `29 passed, 13 warnings` |
+| RED (new M3 assertions vs pre-M3 code) | `40 failed, 34 passed` |
+| GREEN (`pytest`, 3x repeat on slice `9c499bb`) | `74 passed, 2 warnings` (0 warnings from repo code; 2 upstream Starlette/anyio warnings) |
+| **Post-polish integrated `pytest` (parent + walkthrough)** | **`83 passed, 2 warnings`** (0 warnings from repo code; 2 upstream Starlette/anyio warnings) |
+| `python tests/smoke_api.py` (2x) | Exit 0 (real loopback Uvicorn, ML packages absent) |
+| `python -m pip check` | Clean (exit 0) |
+| `python -m ruff check --select E9,F app tests` | Exit 0 |
+| `python -m black --check tests` | Exit 0 |
+| `pip-audit 2.10.1` (`requirements-api.txt` & `requirements-api-test.txt`) | 0 alerts |
+| `data_preprocessing.py` synthetic check (Python 3.13 / sklearn 1.7.2) | Output shape `(3, 26)` with explicit categoricals; raised `ValueError` on `NaN` target |
+
+Key test-matrix highlights: fail-closed `ALLOWED_HOSTS` / `ALLOWED_ORIGINS` /
+`extra="forbid"` env config (`test_config_and_logging.py`), stdout-default JSON
+logging (`diagnose=False`, `backtrace=False`), outermost `SecurityHeadersMiddleware`
+covering HTTP 400 host errors, `extra="forbid"` request DTOs and `ca: 0–3`
+(`test_prediction.py`), strict `/ready` rejection of `{}`/incomplete metadata
+(`test_startup.py`, `test_health.py`), and empty recommendation lists `[]`.
+
+### Legacy ML dependency scans
+
+Tool: `pip-audit 2.10.1 --no-deps --disable-pip`.
+
+| Manifest | Scope | Result |
+| --- | --- | --- |
+| `backend/requirements-runtime.txt` | 4 direct packages | 21 raw / 11 unique IDs / 10 unique CVEs |
+| `backend/requirements.txt` | 19/21 exact-pinned subset (`numpy` & `protobuf` unpinned ranges skipped) | 154 raw / 80 unique IDs / 78 unique CVEs (incl. `mlflow==2.8.1`: 68 unique IDs / 67 CVEs; `python-multipart==0.0.6`: 8 CVEs) |
+
+These manifests are **not** installed by API-only startup or `.github/workflows/api-startup.yml`,
+and are skipped in Trivy CI until `#4` resolves them.
+
+### Frontend results (Windows x64, Node v22.18.0, npm 11.6.2, Vite 6.4.6, Playwright 1.64.1)
+
+| Check | Result |
+| --- | --- |
+| RED (new M3 specs vs pre-M3 code) | `14 failed, 2 passed` |
+| `npm run lint` (`--max-warnings 0`) | Exit 0 (0 warnings) |
+| `npm run type-check` | Exit 0 |
+| `npm run build` | Exit 0 (`MAP_COUNT=0`, `sourcemap: false`) |
+| `npm test` (slice `ac42ed4`) | `16 passed` (same-origin + configured-origin projects) |
+| `npm test -- --repeat-each=2 --retries=0` (slice `ac42ed4`) | `32 passed` |
+| **Post-polish integrated `npm test` (parent)** | **`18 passed`** (adds unexpected HTTP 200 payload guard test on both projects) |
+| `npm audit --omit=dev` | 0 alerts (`axios` resolved `1.21.0` → `1.23.0` in `package-lock.json` only; `package.json` stays `^1.6.2`, fixing `GHSA-26pv-57r2-4g6r` / `CVE-2026-144616`) |
+| `npm audit --audit-level=high` | Exit 0 (6 moderate dev-only `minimatch` paths retained for ESLint 8 compatibility under `#23`) |
+
+Additional frontend patches in `package.json` / `package-lock.json`: `vite@6.4.6`
+(`GHSA-p4f5-76q4-ffq7`), `cross-spawn@7.1.2` (`GHSA-ghv9-86vm-4v8m`,
+`GHSA-m6qr-m48x-3xhh`, `GHSA-w3gc-668g-rf8f`), and `postcss-selector-parser@6.1.6`
+(`GHSA-67xj-gfww-g738`).
+
+### Post-polish review fixes (integrated tree after `5f9fc45`)
+
+Fresh adversarial retest, code diff review, and security diff review caught and
+verified fixes for: custom `RequestValidationError` 422 handler omitting raw
+`input` (fixes raw JSON `NaN`/`Infinity`/`-Infinity` 500s) + baseline security
+headers on 422/500 and exact `/api/v1`; `VALID_LOG_LEVELS` aligned with
+`uvicorn.config.LOG_LEVELS` (removed `SUCCESS`); tightened `ALLOWED_HOSTS`
+(strip whitespace, reject partial wildcards/schemes/paths/backslashes/userinfo/query/fragment/non-IP
+ports) and `ALLOWED_ORIGINS` (trailing `?`/`#`/`:`); `logging.py`
+`(OSError, ValueError)` fallback with rollback; `classify_risk_level` finiteness
+guard; `prediction.py:104` error-type logging; `App.tsx` strict
+`'healthy' | 'degraded'` guard; and notebook `fetch_verified_csv` HTTPS-only
+redirect handler, 1 MiB byte cap, and `hmac.compare_digest`. Fresh retest
+passed **10/10** independent probes.
+
+### Secret scan and unavailable tools
+
+- **Limited regex secret scan (at `1a37691`):** 62 HEAD files / 129 commits scanned; 0 confirmed real secrets. Does **not** replace Gitleaks or TruffleHog.
+- **Unavailable local tools (not run):** Docker, Gitleaks, TruffleHog, Semgrep, Trivy (local), Safety, Syft, Grype, OSV-Scanner, `actionlint`, `zizmor`.
+
+### Empirical UCI Cleveland check (2026-12-24, in memory, zero files saved)
+
+- URL: `https://archive.ics.uci.edu/ml/machine-learning-databases/heart-disease/processed.cleveland.data` (`DOI: 10.24432/C52P4X`, CC BY 4.0, Detrano et al. 1989).
+- Size: 18,461 bytes; SHA-256 `a74b7efa387bc9d108d7d0115d831fe9b414b29ae7124f331b622b4efa0427c8`.
+- 303 rows (`sex`: 97 F / 206 M; `ca`: `0`:176, `1`:65, `2`:38, `3`:20, `?`:4 — zero `4`s; `thal`: `3`:166, `6`:18, `7`:117, `?`:2).
+- Empirical `cp` disease rates (`num > 0`): `cp=1.0`: 30.4% (`n=23`), `cp=2.0`: 18.0% (`n=50`), `cp=3.0`: 20.9% (`n=86`), `cp=4.0`: 72.9% (`n=144`) — consistent with non-peer-reviewed preprint [`arXiv:2611.33248`](https://arxiv.org/abs/2611.33248) (Nov 2026). `ml_service.py:155-163` `cp` mapping was **not** flipped pending explicit owner decision.
+
+### Deliberately untested / out-of-scope areas
+
+- Real trained-model loading, Keras training, neural inference, calibration, and SHAP explanation execution (`#4`, `#6`, `#7`, `#28`).
+- Full execution of `Enhanced2025_Heart_Disease_Prediction.ipynb` (outputs intentionally `null`).
+- Docker image build, non-root execution, Compose startup, and container `HEALTHCHECK` (`#9`).
+- Deployed TLS, live CORS (WSTG CLIENT-07), CSP headers, Render/Vercel runtime behavior, load/latency scaling, and recovery drills.
+- Screen-reader/mobile/cross-browser frontend testing beyond Chromium landmark/keyboard/busy-state assertions.
+- Hosted CI on `fix/milestone-3-hardening-contracts` (must be inspected after push).
