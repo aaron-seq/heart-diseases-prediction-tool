@@ -140,4 +140,25 @@ passed **10/10** independent probes.
 - Docker image build, non-root execution, Compose startup, and container `HEALTHCHECK` (`#9`).
 - Deployed TLS, live CORS (WSTG CLIENT-07), CSP headers, Render/Vercel runtime behavior, load/latency scaling, and recovery drills.
 - Screen-reader/mobile/cross-browser frontend testing beyond Chromium landmark/keyboard/busy-state assertions.
-- Hosted CI on `fix/milestone-3-hardening-contracts` (must be inspected after push).
+- Hosted `ci.yml` on `fix/milestone-3-hardening-contracts` (must be inspected after pushing `466d355` + docs).
+
+## OSS readiness, PR review fixes, and cleanup (`466d355`, 2026-12-28)
+
+Integrated cleanly onto PR `#30` (`08b4d30` → `466d355` combining `956cef0` CI/templates/ignores, `791938f` backend/notebook, `438c50d` frontend cleanup). Hosted `api-startup.yml` run [`52127402307`](https://github.com/aaron-seq/heart-diseases-prediction-tool/actions/runs/52127402307) previously passed on Linux Python 3.11 and 3.13 at `08b4d30`.
+
+### Measured cleanup before / after
+
+| Metric | Before (`08b4d30`) | After (`466d355`) | Scope & measurement |
+| --- | --- | --- | --- |
+| `frontend/package-lock.json` entries (excl. root) | 326 (163,959 B) | 286 (143,632 B) | -40 entries / -20,327 B (removed unused Tailwind/PostCSS/Autoprefixer + `postcss-selector-parser` override) |
+| `frontend/node_modules` | 113,963,540 B (276 audited) | 103,807,097 B (236 audited) | -10,156,443 B (-9.69 MiB / -40 packages) |
+| `frontend/dist/` CSS / JS | 4,979 B / 212,876 B | 239 B / 212,458 B | -95.2% CSS / -418 B JS (0 `.map` files) |
+| Local disposable dirs removed | `.mypy_cache` (32,407,954 B) + `logs` (0 B) | Deleted locally | Unused local cache & empty leftover log dir |
+
+### Integrated verification (Windows x64, 2026-12-28)
+
+- **Backend (Python 3.11.9, API-only hash locks, parent run):** `pytest tests -q -p no:cacheprovider` → **`84 passed, 2 warnings in 5.80s`** (RED→GREEN for UTC ISO timestamps on `/health`, `/ready`, `/live`); `smoke_api.py` PASS; `ruff check --select E9,F app tests` PASS; `black --check tests` PASS (`7 files would be left unchanged`).
+- **Backend `data_preprocessing.py` & notebook (Python 3.13, agent-run):** 7 mocked HTTPS fetch/hash/redirect/cap/pipeline checks PASS (`pandas 2.2.3`, `scikit-learn 1.7.2`); notebook valid JSON, 25 code cells AST-parsed, 3 markdown cells (incl. SHAP runtime warning), all outputs `null`.
+- **Frontend (Node 22.18.0, npm 11.6.2, parent run):** `npm ci` (`235 added, audited 236`), `lint` (0 warnings), `type-check`, `build`, `npm test` → **`18 passed (19.0s)`**; `npm audit --omit=dev` → `0` vulnerabilities; `npm audit --audit-level=high` → exit 0 (`6` moderate dev-only `minimatch` advisories under `#23`).
+- **YAML validation (Python 3.13 PyYAML 6.0.3, agent-run):** all 6 YAML files (`.github/workflows/ci.yml`, `.github/dependabot.yml`, `.github/ISSUE_TEMPLATE/{bug_report,feature_request,config}.yml`, `backend/docker-compose.yml`) passed `yaml.safe_load` and invariant checks.
+- **Not run locally:** `actionlint`, Docker runtime/Compose CLI (`#9`), live UCI download inside unit tests, and full TensorFlow notebook execution (`#6`).

@@ -1,9 +1,15 @@
 # Contributing
 
-Link a focused GitHub issue (`#5`, `#12`, `#26`–`#29`, etc.), keep unrelated
-worktrees/branches untouched, and keep code fixes, regression tests, and
-affected documentation in the same change. Keep API-only lockfiles separate from
-legacy ML manifests (`#4`).
+Thanks for helping improve this research prototype. Lightweight non-code
+contributions—reproducing setup steps, reporting documentation mismatches, or
+triaging open issues—are as useful as code PRs.
+
+Before opening an issue or PR, read [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
+and [SECURITY.md](SECURITY.md). Link a focused GitHub issue (`#4`, `#6`, `#7`,
+`#28`, etc.), use a dedicated branch (`fix/<issue>-short-name` or
+`docs/<issue>-short-name`), keep unrelated worktrees/branches untouched, and
+keep code fixes, regression tests, and affected documentation in the same
+change. Keep API-only lockfiles separate from legacy ML manifests (`#4`).
 
 ## Frontend checks
 
@@ -35,10 +41,11 @@ python -m pytest tests -q
 python tests/smoke_api.py
 ```
 
-Optional lint/format checks (requires separately installed `ruff==0.16.0` and
-`black==23.11.0`, matching CI — not included in `requirements-api-test.txt`):
+Optional lint/format checks matching CI (`requirements-api-test.txt` omits
+linters):
 
 ```sh
+python -m pip install ruff==0.16.0 black==23.11.0
 python -m ruff check --select E9,F app tests
 python -m black --check tests
 ```
@@ -59,9 +66,10 @@ For M3 verification context, see
 
 ## Pull requests and review
 
-State in each PR:
+Use [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) and
+state:
 
-- Linked issue(s), before/after API/UI contract behavior, and non-clinical framing check.
+- Linked issue(s) (`Refs #N` or `Closes #N`), before/after API/UI contract behavior, and non-clinical framing check.
 - Exact commands run (separating API-only checks from ML/Docker gaps), remaining failures, and rollback steps.
 
 Agent review is not independent human approval. Do not merge, release, or deploy
@@ -69,8 +77,5 @@ without explicit maintainer authorization.
 
 ## Security reporting
 
-Do not post confidential security details in public issues or pull requests.
-Public vulnerability reporting is disabled on this repository; maintainers use
-draft repository security advisories. Restricted items are tracked only by
-opaque placeholder IDs (such as `R-01`) in public docs. No external contact
-address or response-time SLA is established here.
+See [SECURITY.md](SECURITY.md). Do not post confidential security details in
+public issues or pull requests.

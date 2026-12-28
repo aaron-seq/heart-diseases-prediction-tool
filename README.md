@@ -1,14 +1,53 @@
+<div align="center">
+
+<a id="top"></a>
+
 # Heart Disease Prediction Tool
 
-A non-clinical research prototype with a FastAPI backend, an exploratory
-model-development notebook, and a React screen for checking API health. The
-current frontend does not submit patient predictions. It is **not** a medical
-device and must **not** be used for diagnosis, screening, triage, or treatment.
-No trained-model accuracy or clinical suitability has been established.
+**A non-clinical UCI Cleveland research prototype with an offline-capable FastAPI API, React health-probe UI, and reproducible tabular ML notebook.**
 
-## Frontend quickstart
+[![API Startup CI](https://github.com/aaron-seq/heart-diseases-prediction-tool/actions/workflows/api-startup.yml/badge.svg?branch=fix%2Fmilestone-3-hardening-contracts)](https://github.com/aaron-seq/heart-diseases-prediction-tool/actions/workflows/api-startup.yml)
+![Python 3.11 | 3.13](https://img.shields.io/badge/python-3.11%20%7C%203.13-3776AB?logo=python&logoColor=white)
+![Node 22 | 24](https://img.shields.io/badge/node-22%20%7C%2024-339933?logo=node.js&logoColor=white)
+[![License: Unresolved (#22)](https://img.shields.io/badge/license-unresolved%20(%2322)-lightgrey)](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/22)
+![Non-clinical Prototype](https://img.shields.io/badge/status-non--clinical%20prototype-orange)
 
-Use Node.js 22 or 24 and npm. From the repository root:
+[What Works](#what-works-today) · [Quick Start](#quick-start) · [Architecture](#architecture) · [Directory Map](#directory-map) · [Comparison](#comparison) · [Troubleshooting](#troubleshooting-and-limitations) · [Docs](#documentation-and-tracking) · [Contributing](#contributing)
+
+</div>
+
+> [!IMPORTANT]
+> **Not a medical device.** This project must **not** be used for diagnosis, screening, triage, or treatment. No trained-model accuracy, clinical suitability, or production readiness has been established. Do not submit real patient data.
+
+## What works today
+
+- **Offline-capable FastAPI contract service (`backend/`):** hash-locked API-only startup with zero ML packages required, fail-closed `ALLOWED_HOSTS` / `ALLOWED_ORIGINS`, baseline security headers on `200`/`400`/`422`/`500` responses, sanitized `422` validation (no payload echo), stdout-default structured JSON logging, UTC ISO timestamps, strict Pydantic v2 DTOs (`extra="forbid"`, `ca: 0–3`), and explicit `degraded` / HTTP `503` readiness when no model artifact is mounted.
+- **Minimal React health-probe UI (`frontend/`):** checks `/api/v1/health` (same-origin `/api` proxy or configured `VITE_API_BASE_URL`), renders `ok` / `degraded` / `error` states with a runtime shape guard and non-clinical disclaimer, and ships zero Tailwind/unused CSS bloat. The UI does **not** submit patient predictions (`#29` is deferred).
+- **Hardened exploratory notebook (`Enhanced2025_Heart_Disease_Prediction.ipynb`):** cleared outputs (`null`), HTTPS-only UCI Cleveland fetch (`DOI: 10.24432/C52P4X`, CC BY 4.0) with redirect guard, 1 MiB cap, and `hmac.compare_digest` SHA-256 verification, split-first preprocessing, seeded SHAP sampling with runtime warning (`#10`), continuous-probability ROC-AUC, and aligned widget bounds.
+
+---
+
+## Quick Start
+
+Goal: run the API-only FastAPI backend and React health-probe UI locally in under 2 minutes with zero ML dependencies or model files.
+
+**Prerequisites:** Python `3.11` or `3.13`, Node.js `22` or `24`, npm.
+
+### 1. Start the API-only backend
+
+```sh
+cd backend
+python -m venv .venv-api
+# Linux/macOS: . .venv-api/bin/activate
+# Windows PS:  .venv-api\Scripts\Activate.ps1
+python -m pip install --require-hashes -r requirements-api.txt
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+> [!TIP]
+> On Windows PowerShell, if execution policy blocks `Activate.ps1`, skip activation and invoke `.venv-api\Scripts\python.exe -m pip ...` and `.venv-api\Scripts\python.exe -m uvicorn ...` directly.
+
+### 2. Start the React health-probe UI (second terminal)
 
 ```sh
 cd frontend
@@ -16,160 +55,235 @@ npm ci
 npm run dev
 ```
 
-Open [the local frontend](http://localhost:5173) and select **Ping API**. During
-development, `/api` is proxied to `http://localhost:8000`
-([`frontend/vite.config.ts`](frontend/vite.config.ts)). For a separately hosted
-backend, set `VITE_API_BASE_URL` to its origin before building, for example
-`https://api.example.com`; see [frontend/.env.example](frontend/.env.example).
-`normalizeAPIBaseURL` in [frontend/src/services/api.ts](frontend/src/services/api.ts)
-accepts only HTTP on loopback hosts or HTTPS elsewhere, with no embedded
-credentials, non-root paths, query strings, or fragments. This value is public
-and compiled into the browser bundle. The backend must allow the frontend origin
-through `ALLOWED_ORIGINS`.
+### 3. Open and verify
 
-```sh
-npm run lint
-npm run type-check
-npm run build
-npx playwright install chromium
-npm test
-npm audit --omit=dev
-npm audit --audit-level=high
+Open `http://localhost:5173` and click **Ping API** (dev server proxies `/api` to `http://localhost:8000`). Browse the live OpenAPI schema at `http://localhost:8000/docs`.
+
+Without ML packages or model artifacts, `/api/v1/health` returns HTTP `200` with `status: "degraded"` (startup never trains a model or downloads data), while `/api/v1/ready` and valid `/api/v1/predict` calls return HTTP `503`. Representative response shape:
+
+```json
+{
+  "status": "degraded",
+  "service": "heart-disease-prediction-api",
+  "version": "2.0.0",
+  "timestamp": "2026-12-28T13:00:00+00:00"
+}
 ```
 
-*(Note: `npm audit --audit-level=high` exits 0 while printing 6 moderate dev-only `minimatch` / `@typescript-eslint` advisories tracked under [#23](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/23); `--audit-level=high` and `--omit=dev` gate CI.)*
+A synthetic schema example payload is at [`backend/examples/prediction-request.json`](backend/examples/prediction-request.json) (not a patient record).
 
-Browser tests build production bundles (`sourcemap: false`) against synthetic
-local API responses for same-origin and configured-origin modes, including
-degraded HTTP 200, HTTP 422, HTTP 500, HTTP 503, network failure, and timeout
-handling. They do not verify a live backend, CORS, or model predictions.
+<details>
+<summary><strong>Advanced configuration &amp; environment variables</strong></summary>
 
-## Backend API-only quickstart
+Defaults live in [`backend/app/core/config.py`](backend/app/core/config.py) and [`backend/.env.example`](backend/.env.example) (and [`frontend/.env.example`](frontend/.env.example)):
 
-Use Python 3.11 or 3.13 for API-only diagnostics. From the repository root:
+| Variable | Default | Rules / Notes |
+| --- | --- | --- |
+| `ALLOWED_ORIGINS` | `["http://localhost:3000","http://localhost:5173"]` | JSON array of explicit `http(s)` origins; rejects wildcards, userinfo, paths, queries, fragments, and trailing `?`/`#`/`:`. |
+| `ALLOWED_HOSTS` | `["localhost","127.0.0.1"]` | Non-empty JSON array of bare hostnames or IPs; strips whitespace; rejects empty lists, any `*` (incl. partial wildcards), schemes, paths, backslashes, userinfo, query/fragment, whitespace, and non-IP ports. |
+| `ENABLE_CREDENTIALS` | `false` | CORS credentials disabled by default. |
+| `LOG_FILE` | unset (`None`) | Structured JSON emits to stdout only (`diagnose=False`, `backtrace=False`; two pre-lifespan init lines emit plain text to stderr). Set a path to add rotated disk logging with rollback on handler failure. |
+| `MODEL_PATH` | `models/saved_models` | Operator-supplied artifacts directory. Legacy Keras/`joblib` loading does not yet verify artifact integrity (`#4`, `#7`). |
+| `VITE_API_BASE_URL` | empty (same-origin `/api`) | Build-time public frontend origin; `normalizeAPIBaseURL` permits HTTP only on loopback hosts and requires HTTPS elsewhere. |
 
-```sh
-cd backend
-python -m venv .venv-api
-# Windows PowerShell: .venv-api\Scripts\Activate.ps1
-# (If execution policy blocks Activate.ps1, invoke .venv-api\Scripts\python.exe directly.)
-# Linux/macOS: . .venv-api/bin/activate
-python -m pip install --require-hashes -r requirements-api.txt
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+</details>
+
+<details>
+<summary><strong>Verification commands (Frontend &amp; Backend API-only)</strong></summary>
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the canonical verification checklist and optional `ruff==0.16.0` / `black==23.11.0` install command. Quick summary:
+
+- **Backend (`backend/`):** `python -m pip install --require-hashes -r requirements-api-test.txt`, `python -m pip check`, `python -m pytest tests -q`, `python tests/smoke_api.py`.
+- **Frontend (`frontend/`):** `npm ci`, `npm run lint`, `npm run type-check`, `npm run build`, `npx playwright install chromium`, `npm test`, `npm audit --omit=dev`, `npm audit --audit-level=high`.
+
+</details>
+
+<p align="right"><a href="#top">↑ Back to top</a></p>
+
+---
+
+## Architecture
+
+### System overview
+
+```mermaid
+%%{init: {'theme': 'neutral'}}%%
+flowchart LR
+  subgraph Client["Browser (React 18 + Vite)"]
+    UI["Health Probe UI (App.tsx)"]
+    API_TS["API Client (api.ts)"]
+  end
+  subgraph API["FastAPI API-Only Runtime"]
+    SH["SecurityHeadersMiddleware (outermost)"]
+    TH["TrustedHostMiddleware"]
+    CORS["CORSMiddleware"]
+    R["/api/v1/health, /ready, /live, /predict"]
+    VAL["Pydantic v2 DTOs (extra=forbid)"]
+    SVC["HeartDiseaseMLService"]
+    LOG["Loguru JSON (stdout default)"]
+  end
+  subgraph Disk["Operator Filesystem (optional)"]
+    MOD["Model + model_metadata.json (:ro)"]
+  end
+  subgraph Offline["Offline Research"]
+    NB["Notebook (unexecuted, cleared outputs)"]
+    UCI["UCI Cleveland HTTPS + SHA-256"]
+  end
+
+  UI --> API_TS
+  API_TS -- "GET /api/v1/health" --> SH
+  SH --> TH --> CORS --> R
+  R --> VAL --> SVC
+  SVC -- "diagnose=False" --> LOG
+  SVC -. "lazy load if ML installed" .-> MOD
+  NB -- "1 MiB cap + compare_digest" --> UCI
 ```
 
-Configuration defaults are defined in
-[`backend/app/core/config.py`](backend/app/core/config.py) and documented in
-[`backend/.env.example`](backend/.env.example):
+### Core request flow
 
-- `ALLOWED_ORIGINS`: JSON array of explicit `http(s)` origins (no wildcards,
-  userinfo, paths, queries, fragments, or trailing `?`/`#`/`:`). Default:
-  `["http://localhost:3000","http://localhost:5173"]`.
-- `ALLOWED_HOSTS`: required non-empty JSON array of bare hostnames or IPs for
-  `TrustedHostMiddleware`; entries are stripped, and empty lists, any `"*"`
-  (including partial wildcards such as `*.example.com`), schemes, paths,
-  backslashes, userinfo, query/fragment, whitespace, and non-IP ports fail
-  startup validation. Default: `["localhost","127.0.0.1"]`.
-- `ENABLE_CREDENTIALS`: default `false`.
-- `LOG_FILE`: unset (`None`) by default so application request and lifespan logs
-  emit structured JSON to stdout only (`diagnose=False`, `backtrace=False`; two
-  import/init messages emit plain text to stderr before lifespan setup). Set
-  `LOG_FILE` to also write rotated logs to disk.
-- `MODEL_PATH`: path to operator-supplied artifacts (default
-  `models/saved_models`; note legacy Keras/`joblib` loading does not yet verify
-  artifact integrity — see [#4](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/4)
-  and [#7](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/7)).
+```mermaid
+%%{init: {'theme': 'neutral'}}%%
+sequenceDiagram
+  participant User
+  participant UI as React App (App.tsx)
+  participant API as FastAPI Middleware Stack
+  participant Svc as HeartDiseaseMLService
 
-Observed API-only behavior without ML packages or artifacts:
-`/api/v1/health` returns HTTP 200 with `status: "degraded"`, `/api/v1/ready`
-returns HTTP 503 with `ready: false`, and valid `/api/v1/predict` requests
-return HTTP 503. Startup never trains a model or downloads a dataset. A failed
-reload or missing/incomplete `model_metadata.json` leaves the service degraded.
-[Swagger UI](http://localhost:8000/docs) serves the schema while running;
-[`backend/examples/prediction-request.json`](backend/examples/prediction-request.json)
-is a synthetic schema example, not a patient record.
-
-## Backend API verification
-
-From `backend/` in a Python 3.11 or 3.13 environment:
-
-```sh
-python -m pip install --require-hashes -r requirements-api-test.txt
-python -m pip check
-python -m pytest tests -q
-python tests/smoke_api.py
+  User->>UI: Click "Ping API"
+  UI->>API: GET /api/v1/health
+  API->>API: Check Host & Origin (400 + headers on invalid Host)
+  API->>Svc: Read readiness & metadata state
+  alt ML packages or valid metadata absent
+    Svc-->>API: status="degraded", model_loaded=false
+    API-->>UI: 200 OK + security headers (UTC timestamp)
+    UI-->>User: Render "degraded" + raw JSON
+  else Valid artifact & metadata loaded
+    Svc-->>API: status="healthy", model_loaded=true
+    API-->>UI: 200 OK + security headers (UTC timestamp)
+    UI-->>User: Render "ok" + raw JSON
+  end
 ```
 
-Optional lint/format checks (requires separately installed `ruff==0.16.0` and
-`black==23.11.0`, matching CI — not included in `requirements-api-test.txt`):
+<p align="right"><a href="#top">↑ Back to top</a></p>
 
-```sh
-python -m ruff check --select E9,F app tests
-python -m black --check tests
+---
+
+## Directory Map
+
+```text
+heart-diseases-prediction-tool/
+├── .github/
+│   ├── ISSUE_TEMPLATE/             # YAML bug & feature forms + config.yml
+│   ├── workflows/                  # api-startup.yml (active) & ci.yml (PRs + manual legacy ML)
+│   ├── PULL_REQUEST_TEMPLATE.md
+│   └── dependabot.yml              # Weekly grouped pip/npm/github-actions updates (7d cooldown)
+├── backend/
+│   ├── app/
+│   │   ├── api/endpoints/          # health.py (/health, /ready, /live) & prediction.py
+│   │   ├── core/                   # config.py (fail-closed settings) & logging.py (JSON stdout)
+│   │   ├── models/                 # schemas.py (DTOs) & heart_disease_predictor.py (lazy ML)
+│   │   ├── services/               # ml_service.py (readiness & prediction orchestration)
+│   │   ├── utils/                  # data_preprocessing.py (verified HTTPS fetch, v2 encoding)
+│   │   └── main.py                 # App factory, LIFO middleware, sanitized 422/500 handlers
+│   ├── examples/                   # Synthetic prediction-request.json schema fixture
+│   ├── tests/                      # 84 API-only contract/config/health tests + smoke_api.py
+│   ├── Dockerfile                  # Multi-stage non-root API-only image
+│   ├── docker-compose.yml          # Hardened local API service + optional mlflow profile
+│   ├── requirements-api*.{in,txt}  # Hash-locked API-only & test environments (0 pip-audit alerts)
+│   └── requirements*.txt           # Legacy unhashed ML manifests (known CVEs; tracked in #4)
+├── frontend/
+│   ├── src/
+│   │   ├── services/api.ts         # Origin validator, error formatter, health client
+│   │   ├── types/index.ts          # Backend-aligned TypeScript DTO interfaces
+│   │   ├── App.tsx                 # Health-probe UI with degraded state & disclaimer
+│   │   └── index.css               # Minimal CSS reset (no Tailwind bloat)
+│   ├── tests/                      # 18 Playwright production-bundle tests + mock server.mjs
+│   └── vercel.json                 # Static security headers (CSP pending #29)
+├── docs/
+│   ├── adr/                        # 0001-m3-security-and-contract-hardening.md
+│   ├── product/                    # PRODUCT, USERS, LANDSCAPE, GAP-AUDIT, DECISIONS, PROJECT-STATUS
+│   ├── security/THREAT-MODEL.md    # Publication-safe threat register & domain matrix
+│   └── engineering-evidence.md     # Canonical test outputs, CVE scans, UCI check, cleanup metrics
+├── Enhanced2025_Heart_Disease_Prediction.ipynb
+├── render.yaml                     # Render blueprint (sync: false host/origin settings)
+├── CONTRIBUTING.md · SECURITY.md · CODE_OF_CONDUCT.md · CHANGELOG.md
+└── README.md
 ```
 
-`tests/smoke_api.py` runs real Uvicorn over loopback HTTP with ML packages
-absent. Contract tests inject a controlled predictor into the real app and
-lifespan; they do not execute Keras training, real neural inference, or Docker.
+<p align="right"><a href="#top">↑ Back to top</a></p>
 
-## Notebook and known limitations
+---
 
-[`Enhanced2025_Heart_Disease_Prediction.ipynb`](Enhanced2025_Heart_Disease_Prediction.ipynb)
-contains exploratory training and evaluation code with cleared outputs (`null`).
-It fetches the UCI Cleveland dataset (`DOI: 10.24432/C52P4X`, CC BY 4.0,
-Detrano et al., 1989) over HTTPS only (HTTPS-only redirects, 1 MiB byte cap)
-with `hmac.compare_digest` SHA-256 verification.
+## Comparison
 
-Known limitations and open issues:
+Snapshot as of `2026-12-24` (full citations in [docs/product/LANDSCAPE.md](docs/product/LANDSCAPE.md)):
 
-- Legacy ML manifests (`backend/requirements.txt`,
-  `backend/requirements-runtime.txt`) contain unpinned or vulnerable packages
-  and are **not** used by API-only startup or CI; see
-  [#4](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/4) and
-  [evidence](docs/engineering-evidence.md#milestone-3-hardening-and-contracts).
-- Real-model loading, inference, and calibration remain unverified
-  ([#7](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/7)),
-  as do Docker execution
-  ([#9](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/9))
-  and held-out evaluation
-  ([#6](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/6)).
-- `major_vessels_colored` accepts `0`–`3` matching observed UCI Cleveland data
-  (zero rows have `4`). Nominal `cp` labels in `ml_service.py` are unchanged
-  pending owner review of an empirical reversal documented in non-peer-reviewed
-  preprint [`arXiv:2611.33248`](https://arxiv.org/abs/2611.33248) (Nov 2026); see
-  [GAP-AUDIT](docs/product/GAP-AUDIT.md).
-- `lifestyle_recommendations` and `medical_recommendations` return `[]` in
-  non-clinical mode; `explain_prediction` is currently ignored unless the loaded
-  predictor has an initialized explainer.
-- Security posture is partial: no claim is made that the repository is secure,
-  vulnerability-free, compliant, production-ready, or clinically validated.
+| Capability | This repo (M3 PR `#30`) | `Emart29/Heart-Disease-Prediction` | `VikrantKadam028/CardioXAI` | AHA PREVENT |
+| --- | --- | --- | --- | --- |
+| Clinical validation / population cohort | **No** (1988 UCI, `n=303`) | No | No (297 rows) | Yes (6.6M adults) |
+| Authoritative code license | **No** (`#22` unresolved) | MIT | MIT | Published equations |
+| Hash-locked API-only deps + CI | **Yes** (`requirements-api*.txt`) | Not audited | Not audited | N/A |
+| Reproducible trained model in CI | **No** (`#4`, `#6`, `#7`, `#28`) | Self-reported ~88.5% (unreproduced) | Reported (unreproduced) | Published coefficients |
+| Live web prediction UI | **No** (health probe only; `#29` Later) | Streamlit | React | External calculators |
+| Non-clinical framing & empty advice `[]` | **Yes** | Not audited | Verbatim disclaimer | Clinical guidance |
+
+<p align="right"><a href="#top">↑ Back to top</a></p>
+
+---
+
+## Troubleshooting and limitations
+
+<details>
+<summary><strong>Common setup errors &amp; known limitations</strong></summary>
+
+- **PowerShell `Activate.ps1` blocked:** run `.venv-api\Scripts\python.exe` directly instead of activating the venv.
+- **API returns HTTP `400 Invalid host header`:** ensure the request `Host` matches `ALLOWED_HOSTS` (defaults: `localhost`, `127.0.0.1`). Set `ALLOWED_HOSTS` explicitly as a JSON array in production.
+- **API returns `degraded` (`200`) / `503` on `/ready` and `/predict`:** expected in API-only mode without ML packages or valid `model_metadata.json`.
+- **`npm audit --audit-level=high` prints 6 moderate alerts:** pre-existing dev-only `minimatch` advisories via ESLint 8 / `@typescript-eslint` v6; production runtime (`npm audit --omit=dev`) reports `0` vulnerabilities. Tracked in [#23](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/23).
+- **Legacy ML manifests (`backend/requirements.txt`, `backend/requirements-runtime.txt`):** unpinned/vulnerable packages **not** installed by API-only startup or CI. Canonical scan counts live in [docs/engineering-evidence.md](docs/engineering-evidence.md#legacy-ml-dependency-scans) (`#4`).
+- **Notebook unexecuted (`null` outputs) & `cp` reversal caveat:** held-out evaluation and calibration remain open (`#6`, `#7`). `major_vessels_colored` accepts `0`–`3` matching observed UCI Cleveland data; nominal `cp` labels in `ml_service.py` are unchanged pending owner review of preprint [`arXiv:2611.33248`](https://arxiv.org/abs/2611.33248) (Nov 2026).
+- **Non-clinical outputs:** `lifestyle_recommendations` and `medical_recommendations` return `[]`; `explain_prediction` is ignored unless the loaded predictor has an initialized explainer.
+- **Docker runtime unverified locally (`#9`) & partial security posture:** no Docker daemon was available locally. No claim is made that the repository is secure, vulnerability-free, compliant, production-ready, or clinically validated.
+
+</details>
+
+<details>
+<summary><strong>Roadmap &amp; open work</strong></summary>
+
+- **In review (stacked draft PRs):** [PR #24](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/24) (M1 frontend, `#5`) → [PR #25](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/25) (M2 API startup, `#12`) → [PR #30](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/30) (M3 hardening, cleanup, OSS readiness).
+- **Next:** [#28](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/28) (leak-free `scikit-learn` + `skops` spike), [#4](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/4) (legacy ML CVEs), [#6](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/6) (evaluation & `cp` review), [#7](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/7) (real-model contract), [#9](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/9) (Docker runtime), [#22](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/22) (code license), [#23](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/23) (ESLint 8 `minimatch`).
+- **Later:** [#29](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/29) (synthetic-example research prediction form UI — gated on verified model contract and owner approval).
+
+</details>
+
+<p align="right"><a href="#top">↑ Back to top</a></p>
+
+---
 
 ## Documentation and tracking
 
-- [Contributing checks](CONTRIBUTING.md)
-- [ADR 0001: M3 security and contract hardening](docs/adr/0001-m3-security-and-contract-hardening.md)
-- [Product requirements and roadmap](docs/product/PRODUCT.md)
-- [Users and hypotheses](docs/product/USERS.md)
-- [Landscape comparison](docs/product/LANDSCAPE.md)
-- [Claim and gap audit](docs/product/GAP-AUDIT.md)
-- [Product and technical decisions](docs/product/DECISIONS.md)
-- [Project status checkpoint](docs/product/PROJECT-STATUS.md)
-- [Threat model](docs/security/THREAT-MODEL.md)
-- [Engineering evidence](docs/engineering-evidence.md)
-- [Draft PR #24 (M1 frontend)](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/24) ·
-  [Milestone 1](https://github.com/aaron-seq/heart-diseases-prediction-tool/milestone/1)
-- [Draft PR #25 (M2 API startup)](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/25) ·
-  [Milestone 2](https://github.com/aaron-seq/heart-diseases-prediction-tool/milestone/2)
-- [Milestone 3 issues](https://github.com/aaron-seq/heart-diseases-prediction-tool/milestone/3)
-  (working branch `fix/milestone-3-hardening-contracts`)
-- [Private Project #13](https://github.com/users/aaron-seq/projects/13)
-  (maintainer access) ·
-  [Repository issues](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues)
+| Document | Purpose |
+| --- | --- |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Setup checks, PR checklist, optional linter install |
+| [SECURITY.md](SECURITY.md) | Supported branches and private vulnerability reporting |
+| [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Participation expectations (Contributor Covenant v2.1 principles) |
+| [CHANGELOG.md](CHANGELOG.md) | Unreleased changes across stacked draft PRs `#24`–`#30` |
+| [docs/product/PRODUCT.md](docs/product/PRODUCT.md) | Requirements, quality targets, Now/Next/Later roadmap |
+| [docs/product/PROJECT-STATUS.md](docs/product/PROJECT-STATUS.md) | Current checkpoint, PR stack, and continuation instructions |
+| [docs/product/USERS.md](docs/product/USERS.md) | Evidence-graded segments, regulatory boundary, open hypotheses |
+| [docs/product/LANDSCAPE.md](docs/product/LANDSCAPE.md) | Comparable profiles, capability matrix, methodology literature |
+| [docs/product/GAP-AUDIT.md](docs/product/GAP-AUDIT.md) | Summary of audited claims and gaps |
+| [docs/product/DECISIONS.md](docs/product/DECISIONS.md) | Feature tribunal records and owner decisions |
+| [docs/adr/0001-m3-security-and-contract-hardening.md](docs/adr/0001-m3-security-and-contract-hardening.md) | Six one-way-door architecture decisions |
+| [docs/security/THREAT-MODEL.md](docs/security/THREAT-MODEL.md) | Publication-safe threat register and domain coverage matrix |
+| [docs/engineering-evidence.md](docs/engineering-evidence.md) | Canonical test runs, cleanup metrics, CVEs, UCI Cleveland check |
+
+Tracking: [Milestones 1–3](https://github.com/aaron-seq/heart-diseases-prediction-tool/milestones) · [Repository Issues](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues) · [Private Project #13](https://github.com/users/aaron-seq/projects/13) (maintainer access).
+
+## Contributing
+
+Bug reports, reproducible setup fixes, and documentation clarifications are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) and our [issue forms](.github/ISSUE_TEMPLATE).
 
 ## Licensing
 
-The earlier README mentioned MIT, but no authoritative license file is tracked.
-In [issue #22](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/22)
-(2026-11-04), the repository owner explicitly kept licensing unresolved pending
-redistribution evidence. This repository does not grant a code license or alter
-any existing rights.
+The earlier README mentioned MIT, but no authoritative license file is tracked. In [issue #22](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/22) (2026-11-04), the repository owner explicitly kept licensing unresolved pending redistribution evidence. This repository does not grant a code license or alter any existing rights. Dataset citation: UCI Heart Disease (Cleveland), Detrano et al. (1989), `DOI: 10.24432/C52P4X`, CC BY 4.0.
