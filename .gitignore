@@ -10,8 +10,12 @@ dist/
 .venv/
 .venv-*/
 venv/
+env/
+ENV/
 __pycache__/
 *.py[cod]
+*.egg-info/
+build/
 .pytest_cache/
 .coverage
 coverage/
@@ -21,9 +25,12 @@ playwright-report/
 test-results/
 .test-dist*/
 .test-builds/
+.eslintcache
+*.tsbuildinfo
 
-# Local model artifacts and potentially sensitive logs
+# Local model artifacts, datasets, and potentially sensitive logs
 models/saved_models/
+data/
 *.h5
 *.keras
 *.pkl
@@ -40,3 +47,14 @@ mlruns/
 *.key
 .ruff_cache/
 .mypy_cache/
+.ipynb_checkpoints/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
