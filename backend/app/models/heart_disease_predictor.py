@@ -316,7 +316,7 @@ class EnhancedHeartDiseasePredictor:
             logger.info("SHAP explainer initialized successfully")
             
         except Exception as error:
-            logger.warning(f"Failed to initialize SHAP explainer: {error}")
+            logger.warning(f"Failed to initialize SHAP explainer: {type(error).__name__}")
             self.shap_explainer = None
     
     def predict_heart_disease_risk(self, patient_data: Dict[str, Any]) -> Dict[str, Any]:
@@ -363,7 +363,7 @@ class EnhancedHeartDiseasePredictor:
                 feature_importance = self._interpret_shap_values(shap_values[0], patient_data)
                 prediction_result.update(feature_importance)
             except Exception as error:
-                logger.warning(f"Failed to generate SHAP explanations: {error}")
+                logger.warning(f"Failed to generate SHAP explanations: {type(error).__name__}")
         
         logger.info(f"Prediction completed. Risk probability: {risk_probability:.4f}")
         
