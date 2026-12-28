@@ -12,7 +12,6 @@ services:
     volumes:
       - ./models:/app/models:ro
       - ./logs:/app/logs
-      - ./mlruns:/app/mlruns
     cap_drop:
       - ALL
     security_opt:
