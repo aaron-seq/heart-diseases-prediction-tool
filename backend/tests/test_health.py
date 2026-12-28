@@ -135,3 +135,12 @@ def test_readiness_tracks_model_availability(client, service):
     assert client.get("/api/v1/ready").json()["ready"] is True
     service.is_model_loaded = False
     assert client.get("/api/v1/ready").json()["ready"] is False
+
+
+def test_health_endpoints_return_utc_iso_timestamps(client):
+    for path in ("/api/v1/health", "/api/v1/ready", "/api/v1/live"):
+        resp = client.get(path)
+        assert resp.status_code == 200
+        parsed = datetime.fromisoformat(resp.json()["timestamp"])
+        assert parsed.tzinfo is not None
+        assert parsed.utcoffset() == timedelta(0)

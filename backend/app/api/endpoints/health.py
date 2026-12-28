@@ -3,7 +3,7 @@ Health check endpoints for the API.
 """
 
 from fastapi import APIRouter, Response
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Dict, Any
 
 from ...models.schemas import APIHealthResponse
@@ -35,7 +35,7 @@ async def health_check() -> APIHealthResponse:
     
     return APIHealthResponse(
         status=api_status,
-        timestamp=datetime.now().isoformat(),
+        timestamp=datetime.now(timezone.utc).isoformat(),
         version=app_settings.api_version,
         model_status=model_status
     )
@@ -60,7 +60,7 @@ async def readiness_check(response: Response) -> Dict[str, Any]:
     
     return {
         "ready": is_ready,
-        "timestamp": datetime.now().isoformat(),
+        "timestamp": datetime.now(timezone.utc).isoformat(),
         "service": "heart-disease-prediction-api"
     }
 
@@ -80,6 +80,6 @@ async def liveness_check() -> Dict[str, str]:
     
     return {
         "alive": "true",
-        "timestamp": datetime.now().isoformat(),
+        "timestamp": datetime.now(timezone.utc).isoformat(),
         "service": "heart-disease-prediction-api"
     }

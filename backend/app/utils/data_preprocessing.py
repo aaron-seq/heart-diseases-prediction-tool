@@ -3,9 +3,15 @@ Advanced data preprocessing utilities for heart disease prediction.
 Handles data cleaning, feature engineering, and transformation.
 """
 
+import hashlib
+import hmac
+import io
+import urllib.request
+from typing import Tuple, Dict, Any, Optional
+from urllib.parse import urlsplit
+
 import pandas as pd
 import numpy as np
-from typing import Tuple, Dict, Any, Optional
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
@@ -16,6 +22,61 @@ from loguru import logger
 PREPROCESSING_VERSION = "2.0.0-explicit-categorical"
 NUMERIC_FEATURES = ['age', 'trestbps', 'chol', 'thalach', 'oldpeak']
 CATEGORICAL_FEATURES = ['sex', 'cp', 'fbs', 'restecg', 'exang', 'slope', 'ca', 'thal']
+UCI_CLEVELAND_URL = (
+    "https://archive.ics.uci.edu/ml/machine-learning-databases/"
+    "heart-disease/processed.cleveland.data"
+)
+UCI_CLEVELAND_SHA256 = (
+    "a74b7efa387bc9d108d7d0115d831fe9b414b29ae7124f331b622b4efa0427c8"
+)
+
+
+class _HttpsOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Reject redirects that leave the HTTPS scheme or lack a hostname."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        parsed = urlsplit(newurl)
+        if parsed.scheme != "https" or not parsed.hostname:
+            raise ValueError(f"Refusing non-HTTPS redirect target: {newurl!r}")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _fetch_verified_csv_bytes(
+    data_url: str,
+    expected_sha256: Optional[str] = None,
+    max_bytes: int = 1_048_576,
+    timeout: int = 30,
+) -> bytes:
+    """Fetch a CSV over HTTPS with redirect, size, and optional SHA-256 verification."""
+    if max_bytes < 1:
+        raise ValueError("max_bytes must be positive")
+
+    parsed = urlsplit(data_url)
+    if parsed.scheme != "https" or not parsed.hostname:
+        raise ValueError(
+            f"Dataset URL must use https:// with a host, got scheme: {parsed.scheme!r}"
+        )
+
+    resolved_sha256 = expected_sha256
+    if resolved_sha256 is None and data_url == UCI_CLEVELAND_URL:
+        resolved_sha256 = UCI_CLEVELAND_SHA256
+
+    opener = urllib.request.build_opener(_HttpsOnlyRedirectHandler())
+    with opener.open(data_url, timeout=timeout) as response:
+        payload = response.read(max_bytes + 1)
+
+    if len(payload) > max_bytes:
+        raise ValueError(f"Dataset download exceeded {max_bytes} bytes limit")
+
+    if resolved_sha256 is not None:
+        actual_sha256 = hashlib.sha256(payload).hexdigest()
+        expected_digest = resolved_sha256.lower()
+        if not hmac.compare_digest(actual_sha256, expected_digest):
+            raise ValueError(
+                f"SHA-256 mismatch: expected {expected_digest}, got {actual_sha256}"
+            )
+
+    return payload
 
 
 class HeartDiseaseDataPreprocessor:
@@ -35,35 +96,57 @@ class HeartDiseaseDataPreprocessor:
         
         logger.info("Heart disease data preprocessor initialized")
     
-    def load_raw_dataset(self, data_url: str) -> pd.DataFrame:
+    def load_raw_dataset(
+        self,
+        data_url: str,
+        expected_sha256: Optional[str] = None,
+        max_bytes: int = 1_048_576,
+    ) -> pd.DataFrame:
         """
         Load and perform initial cleaning of the heart disease dataset.
-        
+
         Args:
-            data_url: URL to the dataset
-            
+            data_url: HTTPS URL to the dataset
+            expected_sha256: Optional expected SHA-256 hex digest (defaults to
+                UCI_CLEVELAND_SHA256 for UCI_CLEVELAND_URL)
+            max_bytes: Maximum allowed download size in bytes
+
         Returns:
             Cleaned DataFrame
         """
         try:
-            logger.info(f"Loading dataset from: {data_url}")
-            
-            # Load data with proper column names
-            raw_data = pd.read_csv(
-                data_url, 
-                names=self.feature_column_names + [self.target_column_name],
-                na_values='?'
+            parsed = urlsplit(data_url)
+            safe_target = (
+                f"{parsed.scheme}://{parsed.hostname}{parsed.path}"
+                if parsed.scheme and parsed.hostname
+                else "<invalid-url>"
             )
-            
+            logger.info(f"Loading dataset from: {safe_target}")
+
+            payload = _fetch_verified_csv_bytes(
+                data_url=data_url,
+                expected_sha256=expected_sha256,
+                max_bytes=max_bytes,
+                timeout=30,
+            )
+
+            # Load verified bytes with proper column names
+            raw_data = pd.read_csv(
+                io.BytesIO(payload),
+                names=self.feature_column_names + [self.target_column_name],
+                na_values=['?'],
+                dtype=float,
+            )
+
             logger.info(f"Dataset loaded successfully. Shape: {raw_data.shape}")
-            
+
             # Basic data quality checks
             self._perform_data_quality_checks(raw_data)
-            
+
             return raw_data
-            
+
         except Exception as error:
-            logger.error(f"Failed to load dataset: {error}")
+            logger.error(f"Failed to load dataset: {type(error).__name__}")
             raise
     
     def _perform_data_quality_checks(self, dataframe: pd.DataFrame) -> None:
@@ -85,13 +168,13 @@ class HeartDiseaseDataPreprocessor:
     
     def create_preprocessing_pipeline(self, dataframe: pd.DataFrame) -> ColumnTransformer:
         """
-        Create comprehensive preprocessing pipeline.
-        
+        Create an unfitted preprocessing pipeline using explicit feature lists.
+
         Args:
-            dataframe: Input DataFrame for pipeline fitting
-            
+            dataframe: Unused legacy parameter retained for caller compatibility.
+
         Returns:
-            Fitted ColumnTransformer pipeline
+            Unfitted ColumnTransformer pipeline (call fit or prepare_training_data).
         """
         
         logger.info("Creating preprocessing pipeline...")
@@ -194,14 +277,3 @@ class HeartDiseaseDataPreprocessor:
         processed_input = self.preprocessing_pipeline.transform(input_dataframe)
         
         return processed_input
-    
-    def get_feature_importance_mapping(self) -> Dict[str, int]:
-        """Get mapping of feature names to indices after preprocessing."""
-        
-        if self.feature_names_after_encoding is None:
-            raise ValueError("Feature names not available. Run data preparation first.")
-        
-        return {
-            feature_name: index 
-            for index, feature_name in enumerate(self.feature_names_after_encoding)
-        }
