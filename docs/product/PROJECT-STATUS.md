@@ -1,6 +1,6 @@
 # Project status and continuation
 
-Last updated: 2026-12-28, Asia/Kolkata.
+Last updated: 2026-12-31, Asia/Kolkata.
 [Repository](https://github.com/aaron-seq/heart-diseases-prediction-tool) ·
 [Private Project #13](https://github.com/users/aaron-seq/projects/13) ·
 [PRODUCT.md](PRODUCT.md) ·
@@ -20,9 +20,11 @@ Last updated: 2026-12-28, Asia/Kolkata.
   - **OSS readiness & cleanup pass (`466d355`, combining `956cef0` + `791938f` + `438c50d`):**
     - `ci.yml` now runs on all PRs and `fix/**` pushes; `docker-build` gated on `[code-quality, security-scan]`; unconfigured `codecov-action` removed; `.github/dependabot.yml`, YAML issue forms, `PULL_REQUEST_TEMPLATE.md` added; `./mlruns` mount dropped from `docker-compose.yml`; `.gitignore`/`.dockerignore` aligned.
     - `data_preprocessing.py` fetch hardened (HTTPS, redirect guard, 1 MiB cap, `hmac.compare_digest` UCI SHA-256, redacted error type), dead `get_feature_importance_mapping()` deleted, stale docstring fixed; `health.py` switched to UTC ISO timestamps; `heart_disease_predictor.py` SHAP warnings redact raw error strings; notebook `#10` adds seeded SHAP background/explain sampling, warning cell, and aligned widget bounds (outputs cleared).
-    - Unused frontend Tailwind/PostCSS/Autoprefixer stack (`-40` npm pkgs, `-10.16 MB` `node_modules`, `-4.74 kB` built CSS), 6 dead UI prop types, and 4 unused `api.ts` methods removed; `explain_prediction?: boolean` aligned + `@deprecated` JSDoc added. Local unused `.mypy_cache` (`32.4 MB`) and empty `logs/` deleted.
+    - Unused frontend Tailwind/PostCSS/Autoprefixer stack (direct devDependencies; `postcss` stays transitive under `vite`; `-40` npm pkgs, `-10.16 MB / 9.69 MiB` `node_modules`, `-4.74 kB` built CSS), 6 dead UI prop types, and 4 unused `api.ts` methods removed; `explain_prediction?: boolean` aligned + `@deprecated` JSDoc added. Local unused `.mypy_cache` (`32.4 MB`) and empty `logs/` deleted.
     - Community files added (`SECURITY.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.md`); `README.md` rewritten with Mermaid diagrams, verified 3-step Quick Start, directory map, comparison table, and collapsible config/troubleshooting.
-    - Integrated checks: **`84 passed, 2 warnings`** backend (`smoke_api.py`, Ruff `E9,F`, Black `tests/` passed), **`18 passed`** Playwright (`236` npm pkgs, `npm audit --omit=dev`: `0` alerts, `6` moderate dev-only `minimatch` under `#23`).
+    - Post-review hardening & ESLint 10 pass (`#23`): stdlib-only `dataset_fetch.py` (allowlisted HTTPS, port 443, no userinfo/query on canonical UCI, 64-char hex SHA-256 validation, sanitized redirect/log strings), lazy `app/utils/__init__.py`, permanent `test_dataset_fetch.py`, `ci.yml` deduplicated (`main` push + all PRs, `--audit-level=moderate`), `dependabot.yml` `pip` group warning, `.gitignore` `/build/` & `/data/` anchors, ESLint 10 flat config (`eslint@10.17.0`, `typescript-eslint@8.79.0`, `minimatch@11.0.31`, `200` audited pkgs, `0` total vulnerabilities).
+    - Integrated checks: **`95 passed, 2 warnings`** backend (`smoke_api.py`, Ruff `E9,F`, Black `tests/` passed), **`18 passed`** Playwright (`200` audited npm pkgs, `npm audit --audit-level=moderate`: `0` vulnerabilities).
+    - **Spike `#28` (`FEAT-003`, executed in scratch only — not merged):** conditional **Go** for `scikit-learn` + `skops==0.16.0` + `LogisticRegression(max_iter=1000)` (`11` runtime pkgs, `0` CVEs, `182,212 B`, static `trusted=("numpy.dtype",)`, 5×10 CV ROC-AUC `0.9145 ± 0.0325`, Brier `0.1152 ± 0.0240`); see [engineering-evidence.md](../engineering-evidence.md).
 - **Stacked base chain:** `1a37691` (`codex/12-offline-api-startup`, [Draft PR #25](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/25), Milestone 2) → `8ab0e12` (`codex/5-frontend-verification`, [Draft PR #24](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/24), Milestone 1) → `main` `3583203`.
 - **No default-branch merge, release, or deployment has occurred.**
 
@@ -49,11 +51,11 @@ not independent human approval**.
 | Backend Agent | `9c499bb` (`m3/backend`, 14 files) | Slice Red/Green/74 tests (3x)/Uvicorn smoke (2x)/Ruff/Black/`pip-audit` recorded |
 | Infra & Notebook Agent | `ddb705e` (`m3/infra-nb`, 8 files) | Hardened CI/Docker/Render/ignore/notebook; Docker runtime unverified locally |
 | Verifier, Diff & Security Reviewers, Slop Checker, Walkthrough | `5f9fc45` + polish pass | 10/10 polish probes passed; doc review & persona walkthrough findings applied; `ruff`/`black` optional install documented |
-| Parent integrator | Integration merges `5f9fc45` → `08b4d30` → `466d355` + docs | Integrated suite passed (`84 passed, 2 warnings`, `18 passed` Playwright); PR `#30` update pending push |
+| Parent integrator | Integration merges `5f9fc45` → `08b4d30` → `466d355` → `d7b8f88` + review/ESLint 10 pass | `95 passed, 2 warnings`, `18 passed` Playwright, `0` npm vulnerabilities; fresh push pending |
 
 ## Resume here
 
-1. Inspect state: `git status --short --branch`, `git log -8 --oneline`, and confirm `fix/milestone-3-hardening-contracts` sits on PR `#30` (`466d355` + docs commit) → `08b4d30` → `1a37691` → `8ab0e12` → `3583203`.
+1. Inspect state: `git status --short --branch`, `git log -8 --oneline`, and confirm `fix/milestone-3-hardening-contracts` sits on PR `#30` (`d7b8f88` + review/ESLint 10 commit) → `466d355` → `08b4d30` → `1a37691` → `8ab0e12` → `3583203`.
 2. Re-run integrated verification (one line per command for Windows PowerShell 5.1 compatibility):
    - From `backend/` (Python 3.11/3.13 API-only venv):
      `python -m pip install --require-hashes -r requirements-api-test.txt`
@@ -70,7 +72,7 @@ not independent human approval**.
      `npm audit --omit=dev`
      `npm audit --audit-level=high`
 3. Inspect hosted Linux CI on PR `#30` (both `api-startup.yml` and `ci.yml` — `frontend-tests`, `code-quality`, `security-scan` Trivy `skip-files`, and `docker-build`).
-4. Review and merge PRs `#24` → `#25` → `#30` in order, then close eligible issues (`#1, #3, #5, #8, #12, #15, #26`, plus `#27` once `ci.yml` is green). Do not close `#4, #6, #7, #9, #10, #18, #22, #23, #28, #29` until their unmet criteria are resolved.
+4. Review and merge PRs `#24` → `#25` → `#30` in order, then close eligible issues (`#1, #3, #5, #8, #12, #15, #23, #26, #27` once `ci.yml` is green on the new head). Do not close `#4, #6, #7, #9, #10, #18, #22, #28, #29` until their unmet criteria are resolved.
 
 ## Remaining delivery queue
 

@@ -1,6 +1,6 @@
 # ADR 0001: Milestone 3 security and contract hardening
 
-- **Status:** Accepted for implementation on branch `fix/milestone-3-hardening-contracts` (integration merge `5f9fc45` plus post-review polish commit; pending PR review and main-branch merge)
+- **Status:** Accepted for implementation on branch `fix/milestone-3-hardening-contracts` (integration merge `5f9fc45` plus post-review polish, `466d355`, `d7b8f88`, and current PR `#30` head; pending PR review and main-branch merge)
 - **Date:** 2026-12-24 (Asia/Kolkata)
 - **Related issues:** `#8`, `#9`, `#10`, `#12`, `#15`, `#18`, `#23`, `#26`, `#27`
 - **Related records:** [DECISIONS.md](../product/DECISIONS.md), [THREAT-MODEL.md](../security/THREAT-MODEL.md), [engineering-evidence.md](../engineering-evidence.md#milestone-3-hardening-and-contracts)
@@ -49,7 +49,7 @@ defaults, or wire behavior in a way that callers or older artifacts may observe.
 
 ### 5. Explicit categorical `PREPROCESSING_VERSION` invalidating v1 artifacts
 
-- **Change:** `HeartDiseaseDataPreprocessor.create_preprocessing_pipeline` now uses explicit `NUMERIC_FEATURES` and `CATEGORICAL_FEATURES` lists instead of dtype inference, with `PREPROCESSING_VERSION = "2.0.0-explicit-categorical"` ([`data_preprocessing.py:16-18,99-121`](../../backend/app/utils/data_preprocessing.py#L16)). `prepare_training_data` raises `ValueError` on `NaN` target values ([`data_preprocessing.py:142-143`](../../backend/app/utils/data_preprocessing.py#L142)). Training metadata records `'preprocessing_version': PREPROCESSING_VERSION` ([`heart_disease_predictor.py:278`](../../backend/app/models/heart_disease_predictor.py#L278)).
+- **Change:** `HeartDiseaseDataPreprocessor.create_preprocessing_pipeline` now uses explicit `NUMERIC_FEATURES` and `CATEGORICAL_FEATURES` lists instead of dtype inference, with `PREPROCESSING_VERSION = "2.0.0-explicit-categorical"` ([`data_preprocessing.py:33-35,119-157`](../../backend/app/utils/data_preprocessing.py#L33)). `prepare_training_data` raises `ValueError` on `NaN` target values ([`data_preprocessing.py:175-176`](../../backend/app/utils/data_preprocessing.py#L175)). Training metadata records `'preprocessing_version': PREPROCESSING_VERSION` ([`heart_disease_predictor.py:278`](../../backend/app/models/heart_disease_predictor.py#L278)).
 - **Alternatives rejected:** Keeping dtype auto-detection, which treats integer-coded categoricals (`cp`, `restecg`, `slope`, `ca`, `thal`) as continuous numeric features with arbitrary ordinal spacing.
 - **Consequences:** Output feature width changes (synthetic check: `(3, 26)`), making any older v1 preprocessor/model artifact incompatible with v2 preprocessing pipelines. Note: `load_model` does not yet enforce a version match against saved artifacts (`#4`/`#7`).
 - **Rollback:** Revert `data_preprocessing.py` and retrain; old numeric-treated encodings would reintroduce ordinal distortion on nominal categories.

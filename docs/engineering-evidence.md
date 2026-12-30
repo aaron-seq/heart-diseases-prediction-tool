@@ -1,6 +1,6 @@
 # Engineering evidence and test strategy
 
-Last updated: 2026-12-24 (Asia/Kolkata). Prior milestones verified 2026-11-04
+Last updated: 2026-12-31 (Asia/Kolkata). Prior milestones verified 2026-11-04
 (Asia/Kolkata). Baseline `3583203526f414cdeab50b81bdf1851bc6d32d3a`.
 Delivery state and continuation: [PROJECT-STATUS.md](product/PROJECT-STATUS.md).
 This is a bounded engineering record, **not** clinical validation, a complete
@@ -140,7 +140,7 @@ passed **10/10** independent probes.
 - Docker image build, non-root execution, Compose startup, and container `HEALTHCHECK` (`#9`).
 - Deployed TLS, live CORS (WSTG CLIENT-07), CSP headers, Render/Vercel runtime behavior, load/latency scaling, and recovery drills.
 - Screen-reader/mobile/cross-browser frontend testing beyond Chromium landmark/keyboard/busy-state assertions.
-- Hosted `ci.yml` on `fix/milestone-3-hardening-contracts` (must be inspected after pushing `466d355` + docs).
+- Hosted `ci.yml` on `d7b8f88` passed in PR run [`52304923141`](https://github.com/aaron-seq/heart-diseases-prediction-tool/actions/runs/52304923141) and `api-startup.yml` run [`52304923121`](https://github.com/aaron-seq/heart-diseases-prediction-tool/actions/runs/52304923121); inspect fresh run on the post-review ESLint 10 head after push.
 
 ## OSS readiness, PR review fixes, and cleanup (`466d355`, 2026-12-28)
 
@@ -162,3 +162,9 @@ Integrated cleanly onto PR `#30` (`08b4d30` → `466d355` combining `956cef0` CI
 - **Frontend (Node 22.18.0, npm 11.6.2, parent run):** `npm ci` (`235 added, audited 236`), `lint` (0 warnings), `type-check`, `build`, `npm test` → **`18 passed (19.0s)`**; `npm audit --omit=dev` → `0` vulnerabilities; `npm audit --audit-level=high` → exit 0 (`6` moderate dev-only `minimatch` advisories under `#23`).
 - **YAML validation (Python 3.13 PyYAML 6.0.3, agent-run):** all 6 YAML files (`.github/workflows/ci.yml`, `.github/dependabot.yml`, `.github/ISSUE_TEMPLATE/{bug_report,feature_request,config}.yml`, `backend/docker-compose.yml`) passed `yaml.safe_load` and invariant checks.
 - **Not run locally:** `actionlint`, Docker runtime/Compose CLI (`#9`), live UCI download inside unit tests, and full TensorFlow notebook execution (`#6`).
+
+## Post-review security, ESLint 10 (`#23`), and Spike `#28` (`FEAT-003`) (2026-12-31)
+
+- **Backend & fetch verification (Windows Python 3.11.9, parent run):** extracted stdlib-only `backend/app/utils/dataset_fetch.py` (host allowlist `archive.ics.uci.edu`, port `443`, no userinfo/query on canonical UCI, `bool` rejected for `max_bytes`, 64-char ASCII hex `expected_sha256` validated pre-download, sanitized redirect/log strings), made `backend/app/utils/__init__.py` lazy, added permanent `backend/tests/test_dataset_fetch.py`, sanitized `_extract_feature_names_after_encoding`, fixed `config.py:131` docstring. `pytest tests -q -p no:cacheprovider` → **`95 passed, 2 warnings in 7.73s`**; `smoke_api.py`, Ruff `E9,F`, Black (`8` test files), and PyYAML checks passed.
+- **Frontend ESLint 10 flat config (`#23`, Windows Node 22.18.0, parent run):** removed `.eslintrc.cjs` and `@typescript-eslint/typescript-estree` override, upgraded to `eslint@^10.17.0`, `@eslint/js@^10.0.1`, `globals@^17.15.1`, `typescript-eslint@^8.79.0`, `eslint-plugin-react-hooks@^7.1.1`, `eslint-plugin-react-refresh@^0.5.8` (single `minimatch@11.0.31`; `axios@1.23.0`, `vite@6.4.6`, `cross-spawn@7.1.2` preserved). `frontend/package-lock.json` shrank to `250` entries (`129,345 B`, `31` prod). `npm ci` (`199 added, audited 200`), `lint`, `type-check`, `build`, `npm test` (`18 passed (29.4s)`), `npm audit --omit=dev` (`0` vulnerabilities), and `npm audit --audit-level=moderate` (**`0` vulnerabilities**) all exited `0`.
+- **Spike `#28` (`FEAT-003`, executed in scratch only — code not merged):** UCI Cleveland fetched in memory (`18,461 B`, SHA-256 exact match, `(303, 14)`, `139` pos / `164` neg). On Python 3.11.9 (`scikit-learn==1.9.1`, `skops==0.16.0`) and 3.13.7 (`scikit-learn==1.10.0`, `skops==0.16.0`), the 11-package runtime closure had **`0` `pip-audit 2.10.1` vulnerabilities** (note: Python 3.11.9 pre-seeded `setuptools==65.5.0` flagged 5 unique IDs / 4 CVEs in `--local` audit — upgrade/remove in Python 3.11 images). Repeated 5×10 stratified CV winner: **`LogisticRegression(max_iter=1000)`** (ROC-AUC `0.9145 ± 0.0325`, PR-AUC `0.9126 ± 0.0335`, Brier `0.1152 ± 0.0240`, Log Loss `0.3726 ± 0.0671`, Accuracy `0.8531 ± 0.0463`; `182,212 B` `.skops`, `0` pickle members, static `trusted=("numpy.dtype",)`, `16.3 ms` load-only median, `parity_max_abs_diff=0.0`), ahead of `RandomForestClassifier` (ROC-AUC `0.9087`, `6.12 MiB`, unchecked C `Tree` caveat) and `MLPClassifier` (ROC-AUC `0.8639`, Log Loss `1.0816`). Cross-version `3.11→3.13` `.skops` load was blocked on this Windows host by Application Control (`_liblinear.pyd`) and must be verified on Linux CI. Recommendation: conditional **Go** for `#28`/`#4` with pinned wheels, artifact SHA-256 check, and static `("numpy.dtype",)` allowlist.

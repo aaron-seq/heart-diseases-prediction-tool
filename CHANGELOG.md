@@ -43,29 +43,38 @@ targeting `main`.
   `normalizeAPIBaseURL`, `formatErrorDetail`, `sourcemap: false`,
   `frontend/vercel.json` headers, dependency patches (`vite@6.4.6`,
   `cross-spawn@7.1.2`, `axios@1.23.0` lockfile resolution), optional
-  `explain_prediction?: boolean` + `@deprecated` JSDoc.
+  `explain_prediction?: boolean` + `@deprecated` JSDoc, and ESLint 10 flat
+  config (`eslint@10.17.0`, `typescript-eslint@8.79.0`, `minimatch@11.0.31`,
+  `0` total `npm audit --audit-level=moderate` vulnerabilities, `#23`).
 - **Notebook & preprocessing hardening (PR `#30`):** explicit categorical
   encoding (`PREPROCESSING_VERSION = "2.0.0-explicit-categorical"`), `NaN`
-  target `ValueError`, HTTPS-only dataset fetch with redirect guard, 1 MiB cap,
-  and `hmac.compare_digest` SHA-256 verification in both notebook and
-  `data_preprocessing.py`, seeded SHAP background/explain sampling + warning
-  cell (`#10`), aligned widget bounds, continuous-probability ROC-AUC, fixed
-  seeds, and cleared outputs (`null`).
+  target `ValueError`, stdlib-only `backend/app/utils/dataset_fetch.py`
+  (allowlisted HTTPS, port 443, no userinfo/query on canonical UCI, redirect
+  guard, 1 MiB cap, 64-char hex `hmac.compare_digest` SHA-256 verification) +
+  lazy `app/utils/__init__.py` + `backend/tests/test_dataset_fetch.py`, seeded
+  SHAP background/explain sampling + warning cell (`#10`), aligned widget
+  bounds, continuous-probability ROC-AUC, fixed seeds, and cleared outputs
+  (`null`).
 - **CI, container templates & ignores (PR `#30`):** `.github/workflows/ci.yml`
-  runs on all PRs and `fix/**` pushes, SHA-pinned actions,
+  runs on `main` pushes and all PRs (no duplicate `fix/**` runs), gates
+  `npm audit --audit-level=moderate`, SHA-pinned actions,
   `permissions: contents: read`, manual-only legacy ML `backend-tests`, Trivy
   `0.35.0` skipping legacy manifests (`#4`), `docker-build` gated on
   `[code-quality, security-scan]`, non-root multi-stage `backend/Dockerfile`,
-  hardened `backend/docker-compose.yml`, Render `sync: false` env config, and
-  aligned `.gitignore` / `backend/.dockerignore`.
+  `backend/docker-compose.yml` (`127.0.0.1` binds, `:ro` models,
+  `cap_drop: [ALL]`, `no-new-privileges`), Render `sync: false` env config, and
+  aligned `.gitignore` (`/build/`, `/data/`) / `backend/.dockerignore`.
 
 ### Removed
-- **Unused frontend Tailwind stack & dead exports (PR `#30`):** removed
-  `tailwindcss`, `autoprefixer`, `postcss`, `tailwind.config.js`,
-  `postcss.config.js`, and `postcss-selector-parser` override (-40 npm
-  packages, -10.16 MB `node_modules`, -4.74 kB built CSS), 6 unused UI prop
-  types, and 4 unused `api.ts` methods.
+- **Unused frontend Tailwind stack, EOL ESLint 8 & dead exports (PR `#30`):**
+  removed direct devDependencies `tailwindcss`, `autoprefixer`, `postcss`
+  (`postcss` remains transitively under `vite`), `tailwind.config.js`,
+  `postcss.config.js`, `.eslintrc.cjs`, and `postcss-selector-parser` /
+  `minimatch@9.0.7` overrides (`-76` total audited npm packages vs `276`
+  baseline, `-10.16 MB / 9.69 MiB` `node_modules` from Tailwind drop,
+  `-4.74 kB` built CSS), 6 unused UI prop types, and 4 unused `api.ts` methods.
 - **Dead backend/CI items (PR `#30`):** removed unused
   `data_preprocessing.py` `get_feature_importance_mapping()`, unused
-  `./mlruns` bind mount in `backend/docker-compose.yml`, and unconfigured
-  `codecov/codecov-action` step from manual `backend-tests`.
+  `./mlruns` bind mount from the `heart-disease-api` service in
+  `backend/docker-compose.yml` (kept on optional `mlflow` profile), and
+  unconfigured `codecov/codecov-action` step from manual `backend-tests`.

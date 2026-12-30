@@ -38,7 +38,7 @@ explicit human repository-owner decision. Technical one-way-door records are in
 ### `FEAT-006`: Explicit categorical preprocessing and notebook integrity
 
 - **Decision:** **Build now** (implemented in `9c499bb` backend + `ddb705e` notebook, `#6` / `#26`).
-- **Scope:** Explicit `NUMERIC_FEATURES` / `CATEGORICAL_FEATURES` and `PREPROCESSING_VERSION = "2.0.0-explicit-categorical"` plus `NaN` target `ValueError` in [`data_preprocessing.py:16-18,99-143`](../../backend/app/utils/data_preprocessing.py#L16); HTTPS-only fetch (HTTPS-only redirects, 1 MiB cap, `hmac.compare_digest` SHA-256 verification), continuous-probability ROC-AUC, fixed RNG seeds, `numeric_only=True` heatmap, and CC BY 4.0 / Kaggle / `cp` caveats in [`Enhanced2025_Heart_Disease_Prediction.ipynb`](../../Enhanced2025_Heart_Disease_Prediction.ipynb) (lines `81-103`).
+- **Scope:** Explicit `NUMERIC_FEATURES` / `CATEGORICAL_FEATURES` and `PREPROCESSING_VERSION = "2.0.0-explicit-categorical"` plus `NaN` target `ValueError` in [`data_preprocessing.py:33-35,119-176`](../../backend/app/utils/data_preprocessing.py#L33); stdlib-only allowlisted HTTPS + 64-char hex SHA-256 verification in [`dataset_fetch.py`](../../backend/app/utils/dataset_fetch.py); HTTPS-only fetch (HTTPS-only redirects, 1 MiB cap, `hmac.compare_digest` SHA-256 verification), seeded SHAP sampling + warning cell, continuous-probability ROC-AUC, fixed RNG seeds, `numeric_only=True` heatmap, and CC BY 4.0 / Kaggle / `cp` caveats in [`Enhanced2025_Heart_Disease_Prediction.ipynb`](../../Enhanced2025_Heart_Disease_Prediction.ipynb) (lines `81-107`).
 
 ## Human owner decisions
 

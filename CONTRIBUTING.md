@@ -23,7 +23,7 @@ npm run build
 npx playwright install chromium
 npm test
 npm audit --omit=dev
-npm audit --audit-level=high
+npm audit --audit-level=moderate
 ```
 
 Commit `package-lock.json` with dependency changes. Review new package
