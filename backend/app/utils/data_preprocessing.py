@@ -3,12 +3,8 @@ Advanced data preprocessing utilities for heart disease prediction.
 Handles data cleaning, feature engineering, and transformation.
 """
 
-import hashlib
-import hmac
 import io
-import urllib.request
 from typing import Tuple, Dict, Any, Optional
-from urllib.parse import urlsplit
 
 import pandas as pd
 import numpy as np
@@ -18,65 +14,25 @@ from sklearn.pipeline import Pipeline
 from sklearn.impute import SimpleImputer
 from loguru import logger
 
+from .dataset_fetch import (
+    UCI_CLEVELAND_SHA256,
+    UCI_CLEVELAND_URL,
+    _sanitize_url_for_log,
+    fetch_verified_csv_bytes,
+)
+
+__all__ = [
+    "PREPROCESSING_VERSION",
+    "NUMERIC_FEATURES",
+    "CATEGORICAL_FEATURES",
+    "UCI_CLEVELAND_URL",
+    "UCI_CLEVELAND_SHA256",
+    "HeartDiseaseDataPreprocessor",
+]
 
 PREPROCESSING_VERSION = "2.0.0-explicit-categorical"
 NUMERIC_FEATURES = ['age', 'trestbps', 'chol', 'thalach', 'oldpeak']
 CATEGORICAL_FEATURES = ['sex', 'cp', 'fbs', 'restecg', 'exang', 'slope', 'ca', 'thal']
-UCI_CLEVELAND_URL = (
-    "https://archive.ics.uci.edu/ml/machine-learning-databases/"
-    "heart-disease/processed.cleveland.data"
-)
-UCI_CLEVELAND_SHA256 = (
-    "a74b7efa387bc9d108d7d0115d831fe9b414b29ae7124f331b622b4efa0427c8"
-)
-
-
-class _HttpsOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
-    """Reject redirects that leave the HTTPS scheme or lack a hostname."""
-
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        parsed = urlsplit(newurl)
-        if parsed.scheme != "https" or not parsed.hostname:
-            raise ValueError(f"Refusing non-HTTPS redirect target: {newurl!r}")
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
-
-
-def _fetch_verified_csv_bytes(
-    data_url: str,
-    expected_sha256: Optional[str] = None,
-    max_bytes: int = 1_048_576,
-    timeout: int = 30,
-) -> bytes:
-    """Fetch a CSV over HTTPS with redirect, size, and optional SHA-256 verification."""
-    if max_bytes < 1:
-        raise ValueError("max_bytes must be positive")
-
-    parsed = urlsplit(data_url)
-    if parsed.scheme != "https" or not parsed.hostname:
-        raise ValueError(
-            f"Dataset URL must use https:// with a host, got scheme: {parsed.scheme!r}"
-        )
-
-    resolved_sha256 = expected_sha256
-    if resolved_sha256 is None and data_url == UCI_CLEVELAND_URL:
-        resolved_sha256 = UCI_CLEVELAND_SHA256
-
-    opener = urllib.request.build_opener(_HttpsOnlyRedirectHandler())
-    with opener.open(data_url, timeout=timeout) as response:
-        payload = response.read(max_bytes + 1)
-
-    if len(payload) > max_bytes:
-        raise ValueError(f"Dataset download exceeded {max_bytes} bytes limit")
-
-    if resolved_sha256 is not None:
-        actual_sha256 = hashlib.sha256(payload).hexdigest()
-        expected_digest = resolved_sha256.lower()
-        if not hmac.compare_digest(actual_sha256, expected_digest):
-            raise ValueError(
-                f"SHA-256 mismatch: expected {expected_digest}, got {actual_sha256}"
-            )
-
-    return payload
 
 
 class HeartDiseaseDataPreprocessor:
@@ -115,15 +71,9 @@ class HeartDiseaseDataPreprocessor:
             Cleaned DataFrame
         """
         try:
-            parsed = urlsplit(data_url)
-            safe_target = (
-                f"{parsed.scheme}://{parsed.hostname}{parsed.path}"
-                if parsed.scheme and parsed.hostname
-                else "<invalid-url>"
-            )
-            logger.info(f"Loading dataset from: {safe_target}")
+            logger.info(f"Loading dataset from: {_sanitize_url_for_log(data_url)}")
 
-            payload = _fetch_verified_csv_bytes(
+            payload = fetch_verified_csv_bytes(
                 data_url=data_url,
                 expected_sha256=expected_sha256,
                 max_bytes=max_bytes,
@@ -234,7 +184,7 @@ class HeartDiseaseDataPreprocessor:
         
         # Get feature names after preprocessing
         self.feature_names_after_encoding = self._extract_feature_names_after_encoding(
-            preprocessing_pipeline, feature_data
+            preprocessing_pipeline, processed_features.shape[1]
         )
         
         logger.info(f"Training data prepared. Features shape: {processed_features.shape}")
@@ -243,18 +193,18 @@ class HeartDiseaseDataPreprocessor:
         return processed_features, binary_target, self.feature_names_after_encoding
     
     def _extract_feature_names_after_encoding(
-        self, 
-        pipeline: ColumnTransformer, 
-        original_features: pd.DataFrame
+        self,
+        pipeline: ColumnTransformer,
+        feature_count: int,
     ) -> list:
         """Extract feature names after one-hot encoding."""
-        
+
         try:
             feature_names = pipeline.get_feature_names_out()
             return list(feature_names)
         except Exception as error:
-            logger.warning(f"Could not extract feature names: {error}")
-            return [f"feature_{i}" for i in range(pipeline.transform(original_features).shape[1])]
+            logger.warning(f"Could not extract feature names: {type(error).__name__}")
+            return [f"feature_{i}" for i in range(feature_count)]
     
     def transform_single_prediction_input(self, patient_data: Dict[str, Any]) -> np.ndarray:
         """

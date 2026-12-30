@@ -15,7 +15,7 @@ ENV/
 __pycache__/
 *.py[cod]
 *.egg-info/
-build/
+/build/
 .pytest_cache/
 .coverage
 coverage/
@@ -30,7 +30,7 @@ test-results/
 
 # Local model artifacts, datasets, and potentially sensitive logs
 models/saved_models/
-data/
+/data/
 *.h5
 *.keras
 *.pkl

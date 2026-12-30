@@ -2,7 +2,7 @@ name: CI/CD Pipeline
 
 on:
   push:
-    branches: [ main, feature/**, fix/** ]
+    branches: [ main ]
   pull_request:
   workflow_dispatch:
 
@@ -100,7 +100,7 @@ jobs:
 
       - name: Audit frontend dependencies
         working-directory: ./frontend
-        run: npm audit --audit-level=high
+        run: npm audit --audit-level=moderate
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

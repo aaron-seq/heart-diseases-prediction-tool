@@ -128,7 +128,7 @@ class ApplicationSettings(BaseSettings):
     @field_validator("log_level")
     @classmethod
     def validate_log_level(cls, level: str) -> str:
-        """Normalize and validate log level against loguru levels."""
+        """Normalize and validate log level against supported Uvicorn/Loguru levels."""
         normalized = level.strip().upper()
         if normalized not in VALID_LOG_LEVELS:
             raise ValueError(
