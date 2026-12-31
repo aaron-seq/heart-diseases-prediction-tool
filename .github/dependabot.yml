@@ -28,7 +28,7 @@ updates:
         update-types:
           - "minor"
           - "patch"
-    # Note: ESLint 8 and related dev-dependency alerts are tracked in issue #23.
+    # Note: ESLint 10 flat config resolved #23 in PR #30.
     # Review major lint/toolchain upgrades separately from routine minor/patch updates.
 
   - package-ecosystem: "pip"

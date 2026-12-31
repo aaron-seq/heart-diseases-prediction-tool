@@ -12,7 +12,8 @@ targeting `main`.
 ### Added
 - **OSS readiness & community files (PR `#30`):** `SECURITY.md`,
   `CODE_OF_CONDUCT.md`, `CHANGELOG.md`, `.github/dependabot.yml` (weekly
-  grouped updates with 7-day cooldown), `.github/ISSUE_TEMPLATE/` YAML forms
+  updates with 7-day cooldown: `github-actions`/`npm` grouped, `pip` ungrouped),
+  `.github/ISSUE_TEMPLATE/` YAML forms
   (`bug_report.yml`, `feature_request.yml`, `config.yml`), and
   `.github/PULL_REQUEST_TEMPLATE.md`.
 - **Architecture & evidence docs (PR `#30`):**

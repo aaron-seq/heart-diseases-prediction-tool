@@ -1,7 +1,7 @@
 # Threat model (publication-safe)
 
-Last updated: 2026-12-28 (Asia/Kolkata). Applies to branch
-`fix/milestone-3-hardening-contracts` (PR `#30`, `5f9fc45` + polish + Batch A OSS/cleanup). **This document is a bounded
+Last updated: 2026-12-31 (Asia/Kolkata). Applies to branch
+`fix/milestone-3-hardening-contracts` (PR `#30`, `5f9fc45` + polish + `466d355` + `f741488` + PR `#30` head). **This document is a bounded
 threat model, not a penetration test or compliance attestation.** No claim is
 made that the repository is secure, vulnerability-free, or production-ready.
 Sensitive items are represented only as opaque `[RESTRICTED-ONLY]` placeholders

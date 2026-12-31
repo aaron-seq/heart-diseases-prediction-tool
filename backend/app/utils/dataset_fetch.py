@@ -1,7 +1,8 @@
 """Stdlib-only HTTPS dataset fetching with SHA-256 verification and SSRF guards."""
 
-import hmac
 import hashlib
+import hmac
+import math
 import re
 import urllib.request
 from typing import Optional
@@ -21,18 +22,33 @@ _CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f]")
 
 def _sanitize_url_for_log(url: str) -> str:
     """Format scheme://host[:port]/path without userinfo, query, fragment, or control chars."""
+    if not isinstance(url, str):
+        return "<invalid-url>"
     parsed = urlsplit(url)
-    host = parsed.hostname or ""
-    port_suffix = f":{parsed.port}" if parsed.port and parsed.port != 443 else ""
+    scheme = _CONTROL_CHARS_RE.sub("", parsed.scheme)
+    host = _CONTROL_CHARS_RE.sub("", parsed.hostname or "")
+    if ":" in host and not host.startswith("["):
+        host = f"[{host}]"
+    port_suffix = ""
+    try:
+        if parsed.port and parsed.port != 443:
+            port_suffix = f":{parsed.port}"
+    except ValueError:
+        port_suffix = ""
     safe_path = _CONTROL_CHARS_RE.sub("", parsed.path)
-    return f"{parsed.scheme}://{host}{port_suffix}{safe_path}"
+    return f"{scheme}://{host}{port_suffix}{safe_path}"
 
 
 def _validate_dataset_url(
     url: str,
     allowed_hosts: frozenset[str],
 ) -> tuple[str, str, int, str]:
-    """Validate HTTPS scheme, host allowlist, port, and absence of userinfo."""
+    """Validate HTTPS scheme, host allowlist, port, control chars, and absence of userinfo."""
+    if not isinstance(url, str) or not url or url != url.strip():
+        raise ValueError("Dataset URL must be a non-empty string without outer whitespace")
+    if _CONTROL_CHARS_RE.search(url):
+        raise ValueError("Dataset URL must not contain control characters")
+
     parsed = urlsplit(url)
     scheme = parsed.scheme.lower()
     host = (parsed.hostname or "").lower()
@@ -40,11 +56,16 @@ def _validate_dataset_url(
         raise ValueError("Dataset URL must use https:// with a valid hostname")
     if parsed.username is not None or parsed.password is not None:
         raise ValueError("Dataset URL must not contain embedded credentials")
-    if parsed.port not in (None, 443):
+    try:
+        port = parsed.port
+    except ValueError:
+        raise ValueError("Dataset URL must use default HTTPS port 443") from None
+    if port not in (None, 443):
         raise ValueError("Dataset URL must use default HTTPS port 443")
     if host not in allowed_hosts:
-        raise ValueError(f"Dataset host is not in allowlist: {host}")
-    return scheme, host, parsed.port or 443, parsed.path
+        safe_host = _CONTROL_CHARS_RE.sub("", host)
+        raise ValueError(f"Dataset host is not in allowlist: {safe_host}")
+    return scheme, host, port or 443, parsed.path
 
 
 class _HttpsOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -65,11 +86,17 @@ class _HttpsOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
 
 
 def _is_canonical_uci_cleveland(url: str) -> bool:
+    if not isinstance(url, str) or url != url.strip() or _CONTROL_CHARS_RE.search(url):
+        return False
     parsed = urlsplit(url)
+    try:
+        port = parsed.port
+    except ValueError:
+        return False
     return (
         parsed.scheme.lower() == "https"
         and (parsed.hostname or "").lower() == "archive.ics.uci.edu"
-        and parsed.port in (None, 443)
+        and port in (None, 443)
         and parsed.path
         == "/ml/machine-learning-databases/heart-disease/processed.cleveland.data"
     )
@@ -85,13 +112,19 @@ def fetch_verified_csv_bytes(
     """Download CSV bytes over allowlisted HTTPS with size cap and SHA-256 verification."""
     if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes < 1:
         raise ValueError("max_bytes must be a positive integer")
+    if (
+        isinstance(timeout, bool)
+        or not isinstance(timeout, (int, float))
+        or not math.isfinite(timeout)
+        or timeout <= 0
+    ):
+        raise ValueError("timeout must be a positive finite number")
 
     normalized_hosts = frozenset(h.lower() for h in allowed_hosts)
     _validate_dataset_url(data_url, normalized_hosts)
-    parsed = urlsplit(data_url)
 
     is_uci = _is_canonical_uci_cleveland(data_url)
-    if is_uci and (parsed.query or parsed.fragment):
+    if is_uci and ("?" in data_url or "#" in data_url):
         raise ValueError("Canonical UCI dataset URL must not include query or fragment")
 
     resolved_sha256 = (

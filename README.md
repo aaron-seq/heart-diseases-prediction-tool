@@ -22,7 +22,7 @@
 ## What works today
 
 - **Offline-capable FastAPI contract service (`backend/`):** hash-locked API-only startup with zero ML packages required, fail-closed `ALLOWED_HOSTS` / `ALLOWED_ORIGINS`, baseline security headers on `200`/`400`/`422`/`500` responses, sanitized `422` validation (no payload echo), stdout-default structured JSON logging, UTC ISO timestamps, strict Pydantic v2 DTOs (`extra="forbid"`, `ca: 0–3`), and explicit `degraded` / HTTP `503` readiness when no model artifact is mounted.
-- **Minimal React health-probe UI (`frontend/`):** checks `/api/v1/health` (same-origin `/api` proxy or configured `VITE_API_BASE_URL`), renders `ok` / `degraded` / `error` states with a runtime shape guard and non-clinical disclaimer, without Tailwind or unused CSS. The UI does **not** submit patient predictions (`#29` is deferred).
+- **Minimal React health-probe UI (`frontend/`):** checks `/api/v1/health` (same-origin `/api` proxy or configured `VITE_API_BASE_URL`), renders `ok` / `degraded` / `error` states (checks `data.status` is `'healthy'` or `'degraded'`) with a non-clinical disclaimer, without Tailwind or unused CSS. The UI does **not** submit patient predictions (`#29` is deferred).
 - **Exploratory notebook (`Enhanced2025_Heart_Disease_Prediction.ipynb`):** cleared outputs (`null`), HTTPS-only UCI Cleveland fetch (`DOI: 10.24432/C52P4X`, CC BY 4.0) with redirect guard, 1 MiB cap, and `hmac.compare_digest` SHA-256 verification, split-first preprocessing, seeded SHAP sampling with runtime warning (`#10`), continuous-probability ROC-AUC, and aligned widget bounds.
 
 ---
@@ -64,15 +64,15 @@ Without ML packages or model artifacts, `/api/v1/health` returns HTTP `200` with
 ```json
 {
   "status": "degraded",
-  "timestamp": "2026-12-31T00:00:00+00:00",
+  "timestamp": "2026-12-31T05:42:23.628166+00:00",
   "version": "2.0.0",
   "model_status": {
     "is_model_healthy": false,
     "model_version": "unknown",
     "last_training_date": "unknown",
-    "model_accuracy": null,
+    "model_accuracy": 0.0,
     "total_predictions_made": 0,
-    "average_response_time_ms": null
+    "average_response_time_ms": 0.0
   }
 }
 ```
@@ -140,7 +140,8 @@ flowchart LR
   UI --> API_TS
   API_TS -- "GET /api/v1/health" --> SH
   SH --> TH --> CORS --> R
-  R -- "/health, /ready, /live" --> SVC
+  R -- "/health, /ready, /model-status" --> SVC
+  R -- "/live (direct UTC response)" --> R
   R -- "POST /predict" --> VAL --> SVC
   SVC -- "diagnose=False" --> LOG
   SVC -. "lazy load if ML installed" .-> MOD
@@ -184,7 +185,7 @@ heart-diseases-prediction-tool/
 │   ├── ISSUE_TEMPLATE/             # YAML bug & feature forms + config.yml
 │   ├── workflows/                  # api-startup.yml (active) & ci.yml (main push + PRs; manual legacy ML)
 │   ├── PULL_REQUEST_TEMPLATE.md
-│   └── dependabot.yml              # Weekly grouped pip/npm/github-actions updates (7d cooldown)
+│   └── dependabot.yml              # Weekly updates (7d cooldown): grouped github-actions/npm; ungrouped pip
 ├── backend/
 │   ├── app/
 │   │   ├── api/endpoints/          # health.py (/health, /ready, /live) & prediction.py
@@ -194,7 +195,7 @@ heart-diseases-prediction-tool/
 │   │   ├── utils/                  # dataset_fetch.py (stdlib SSRF/SHA-256) & data_preprocessing.py
 │   │   └── main.py                 # App factory, LIFO middleware, sanitized 422/500 handlers
 │   ├── examples/                   # Synthetic prediction-request.json schema fixture
-│   ├── tests/                      # 95 API-only contract/config/health/fetch tests + smoke_api.py
+│   ├── tests/                      # 101 API-only contract/config/health/fetch tests + smoke_api.py
 │   ├── Dockerfile                  # Multi-stage non-root API-only image
 │   ├── docker-compose.yml          # API service (non-root, :ro models, cap_drop: ALL) + optional mlflow profile
 │   ├── requirements-api*.{in,txt}  # Hash-locked API-only & test environments (0 pip-audit alerts)
@@ -234,6 +235,8 @@ Snapshot as of `2026-12-24` (full citations in [docs/product/LANDSCAPE.md](docs/
 | Reproducible trained model in CI | **No** (`#4`, `#6`, `#7`, `#28`) | Self-reported ~88.5% (unreproduced) | Reported (unreproduced) | Published coefficients |
 | Live web prediction UI | **No** (health probe only; `#29` Later) | Streamlit | React | External calculators |
 | Non-clinical framing & empty advice `[]` | **Yes** | Not audited | Verbatim disclaimer | Clinical guidance |
+
+Open gaps not closed by PR `#30`: `#4` (legacy ML CVEs), `#6` (evaluation/`cp` review), `#7` (real-model contract), `#9` (Docker runtime unverified locally), `#22` (license unresolved). Stacked draft PRs: [PR #24](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/24) → [PR #25](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/25) → [PR #30](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/30).
 
 <p align="right"><a href="#top">↑ Back to top</a></p>
 

@@ -22,7 +22,7 @@ explicit human repository-owner decision. Technical one-way-door records are in
 
 ### `FEAT-003`: Leak-free `scikit-learn` and `skops` serving baseline
 
-- **Decision:** **Spike first** — tracked in [#28](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/28) (Next).
+- **Decision:** **Spike first** — tracked in [#28](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/28) (Next). **Scratch spike completed `2026-12-31` (code not merged):** conditional **Go** on `LogisticRegression(max_iter=1000)` + `skops==0.16.0` (`0` runtime CVEs across 11 packages, static `trusted=("numpy.dtype",)`, 5×10 CV ROC-AUC `0.9145 ± 0.0325`); see [engineering-evidence.md](../engineering-evidence.md).
 - **Rationale:** Legacy ML manifests carry known CVEs (canonical counts in [engineering-evidence.md](../engineering-evidence.md#legacy-ml-dependency-scans)), dominated by `mlflow==2.8.1`. [`skops`](https://pypi.org/project/skops/) `0.16.0` (MIT, PyPI Sept 23, 2026; `CVE-2025-54412`, `CVE-2025-54413` fixed `0.12.0`, `CVE-2025-54886` fixed `0.13.0`) avoids arbitrary `joblib` deserialization for `scikit-learn` models, though it has no native Keras support. Time-boxed spike evaluates fit quality, artifact safety, and dependency scan count before replacing or fixing `#4`.
 
 ### `FEAT-004`: Strict Pydantic v2 request/response contracts

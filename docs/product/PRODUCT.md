@@ -28,10 +28,10 @@ Related context: [USERS.md](USERS.md) · [LANDSCAPE.md](LANDSCAPE.md) ·
 | ID | Requirement | Acceptance / current state | Issue(s) |
 | --- | --- | --- | --- |
 | FR-001 | Health probe uses configured API origin or same-origin `/api`; shows pending, `ok`, `degraded`, `error`, and recovery without overlapping requests | Implemented in M1/M3 (`App.tsx` incl. status shape guard at lines 18–20, `api.ts`); 18 Playwright tests pass against synthetic local APIs | `#5`, `#26` |
-| FR-002 | Missing ML dependencies/artifacts, failed reloads, or incomplete metadata leave `/api/v1/health` degraded (200), `/api/v1/ready` and `/api/v1/predict` returning 503, with zero startup training | Implemented in M2/M3 (`ml_service.py`, `main.py`, `heart_disease_predictor.py`, UTC timestamps in `health.py`); 95 backend tests (incl. `test_dataset_fetch.py`) + Uvicorn smoke pass | `#12`, `#26` |
+| FR-002 | Missing ML dependencies/artifacts, failed reloads, or incomplete metadata leave `/api/v1/health` degraded (200), `/api/v1/ready` and `/api/v1/predict` returning 503, with zero startup training | Implemented in M2/M3 (`ml_service.py`, `main.py`, `heart_disease_predictor.py`, UTC timestamps in `health.py`); 101 backend tests (incl. `test_dataset_fetch.py`) + Uvicorn smoke pass | `#12`, `#26` |
 | FR-003 | Request validation rejects undeclared keys (`extra="forbid"`), non-finite floats, and `major_vessels_colored > 3`; non-clinical responses return `[]` recommendations and disclose ignored `explain_prediction` | Implemented in M3 (`schemas.py`, `ml_service.py`, optional `explain_prediction?: boolean` in `frontend/src/types/index.ts`); verified via `test_prediction.py` | `#26` |
 | FR-004 | Explicit categorical preprocessing (`PREPROCESSING_VERSION = "2.0.0-explicit-categorical"`), `NaN` target rejection, split-first notebook order, verified HTTPS/SHA-256 dataset fetch, seeded SHAP sampling, and continuous-probability ROC-AUC | Implemented in M3 + OSS pass (`data_preprocessing.py`, `Enhanced2025_Heart_Disease_Prediction.ipynb`); notebook unexecuted | `#6`, `#10`, `#26` |
-| FR-005 | Spike a leak-free `scikit-learn` + `skops` serving baseline evaluated on UCI Cleveland before committing to neural-stack locks | Not started (`Spike first`, Next) | `#28` |
+| FR-005 | Spike a leak-free `scikit-learn` + `skops` serving baseline evaluated on UCI Cleveland before committing to neural-stack locks | Scratch spike completed 2026-12-31 (conditional **Go** on `LogisticRegression(max_iter=1000)`, `skops==0.16.0`, `0` runtime CVEs; code not merged; implementation pending) | `#28` |
 | FR-006 | Interactive synthetic-example research prediction form UI | Deferred (`Later`); gated on verified backend/model contract and explicit product decision | `#29` |
 
 ## Non-functional requirements
@@ -54,7 +54,7 @@ Related context: [USERS.md](USERS.md) · [LANDSCAPE.md](LANDSCAPE.md) ·
 ## Quality targets (not yet all met)
 
 - **API-only CI:** pass `pip check`, pytest, Uvicorn smoke, Ruff `E9,F`, and Black (`tests/`) on Python 3.11/3.13. (Met locally on 3.11.9; hosted head check required after push.)
-- **Frontend CI:** pass `npm ci`, lint (`--max-warnings 0`), type-check, build (`sourcemap: false`), Playwright, and `npm audit --omit=dev` (0 alerts) on Node 22/24. (Met locally on Node 22.18.0; hosted head check required.)
+- **Frontend CI:** pass `npm ci`, lint (`--max-warnings 0`), type-check, build (`sourcemap: false`), Playwright, `npm audit --omit=dev` (0 alerts), and `npm audit --audit-level=moderate` (0 alerts) on Node 22/24. (Met locally on Node 22.18.0 and hosted Linux CI on PR `#30`.)
 - **ML evaluation (unmet):** locked environment, leak-free split, multi-seed / CV uncertainty intervals, calibration check, and explicit `cp` review under `#6`/`#28`.
 - **Container execution (unmet):** build and health-probe the API image under Docker (`#9`).
 - **Redistribution rights (unmet):** authoritative code license decision in `#22`.
@@ -64,7 +64,7 @@ Related context: [USERS.md](USERS.md) · [LANDSCAPE.md](LANDSCAPE.md) ·
 | Horizon | Scope | Issues / milestones |
 | --- | --- | --- |
 | **Review** | M1 frontend probe (`8ab0e12`, Draft PR #24) and M2 offline API startup (`1a37691`, Draft PR #25) | Milestones 1–2 |
-| **Now (M3)** | Security, config, contract, notebook, container, CI (all PRs + `fix/**`), community health files, dead-code/Tailwind cleanup, and README overhaul on `fix/milestone-3-hardening-contracts` ([Draft PR #30](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/30)) | `#1, #8, #9, #10, #15, #18, #23, #26, #27` ([Milestone 3](https://github.com/aaron-seq/heart-diseases-prediction-tool/milestone/3)) |
+| **Now (M3)** | Security, config, contract, notebook, container, CI (`main` pushes + all PRs), community health files, dead-code/Tailwind cleanup, ESLint 10 (`#23`), and README overhaul on `fix/milestone-3-hardening-contracts` ([Draft PR #30](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/30)) | `#1, #8, #9, #10, #15, #18, #23, #26, #27` ([Milestone 3](https://github.com/aaron-seq/heart-diseases-prediction-tool/milestone/3)) |
 | **Next** | Spike leak-free `scikit-learn` + `skops` baseline (`FEAT-003`); resolve ML dependency stack (`#4`), real-model API contract (`#7`), Docker runtime (`#9`), held-out evaluation (`#6`), and license (`#22`) | `#4, #6, #7, #9, #22, #28` |
 | **Later** | Consider interactive synthetic-example research prediction form UI (`FEAT-001`) only after verified model/API contracts and explicit owner sign-off | `#29` |
 

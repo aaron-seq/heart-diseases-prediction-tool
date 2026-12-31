@@ -47,6 +47,7 @@ were checked directly against source lines and corrected:
 | `#9` | Docker daemon unavailable locally; container build, non-root runtime, and healthcheck execution are unverified locally. |
 | `#22` | No authoritative code license file tracked; owner explicitly kept unresolved on 2026-11-04 pending redistribution evidence. |
 | `#23` | Resolved in PR `#30` (ESLint 10 flat config, `minimatch@11.0.31`, `0` total vulnerabilities on `npm audit --audit-level=moderate`); awaiting merge to close. |
+| `#28` | Scratch spike completed `2026-12-31` (conditional **Go** on `scikit-learn` + `skops==0.16.0` + `LogisticRegression`; code not merged); implementation & Linux CI cross-version check remain open. |
 | `R-01`, `R-02` | `[RESTRICTED-ONLY]` placeholders tracked privately; no public endpoint, component, or exploit detail disclosed here. See [THREAT-MODEL.md](../security/THREAT-MODEL.md). |
 | Repo settings | Branch protection returns HTTP 404 (not protected); Dependabot and secret scanning remain disabled. |
 
