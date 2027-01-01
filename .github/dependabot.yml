@@ -29,6 +29,11 @@ updates:
           - "react-dom"
           - "@types/react"
           - "@types/react-dom"
+      # Each major version of the React plugin needs a matching Vite version.
+      vite:
+        patterns:
+          - "vite"
+          - "@vitejs/plugin-react"
       frontend-minor-patch:
         patterns:
           - "*"
@@ -37,14 +42,11 @@ updates:
           - "react-dom"
           - "@types/react"
           - "@types/react-dom"
+          - "vite"
+          - "@vitejs/plugin-react"
         update-types:
           - "minor"
           - "patch"
-    ignore:
-      # Version 6 needs Vite 8. Remove this when Vite is upgraded.
-      - dependency-name: "@vitejs/plugin-react"
-        update-types:
-          - "version-update:semver-major"
 
   - package-ecosystem: "pip"
     directory: "/backend"
