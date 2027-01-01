@@ -9,13 +9,12 @@ Execution tracking: [Private Project #13](https://github.com/users/aaron-seq/pro
 
 > No differentiating product claim holds today. The repository currently ships a
 > reproducible React API-health probe and an offline-capable FastAPI contract
-> shell without a locked ML runtime, verified model artifact, or repository code
-> license.
+> shell without a locked ML runtime or verified model artifact.
 >
 > **Conditional target (unproven):** a reproducible, non-clinical heart-disease
 > research sandbox demonstrating explicit preprocessing, leak-free evaluation,
 > honest failure states, and non-clinical framing on UCI Cleveland (DOI
-> `10.24432/C52P4X`), **only after** `#4`, `#6`, `#7`, `#22`, and `#28` produce
+> `10.24432/C52P4X`), **only after** `#4`, `#6`, `#7`, and `#28` produce
 > verified evidence.
 
 Related context: [USERS.md](USERS.md) · [LANDSCAPE.md](LANDSCAPE.md) ·
@@ -39,7 +38,7 @@ Related context: [USERS.md](USERS.md) · [LANDSCAPE.md](LANDSCAPE.md) ·
 | ID | Requirement | Acceptance / current state | Issue(s) |
 | --- | --- | --- | --- |
 | NFR-001 | Clean frontend lockfile install, zero-warning lint, type-check, sourcemap-free build, production-bundle Playwright tests, and `npm audit --audit-level=moderate` | Verified on Node 22.18.0/Windows (CI covers Node 22/24 Linux): ESLint 10 flat config (`0` total vulnerabilities, `200` audited packages) | `#5`, `#23`, `#26` |
-| NFR-002 | Documentation distinguishes tested prototype behavior from unverified ML quality, security, licensing, and clinical claims; zero hype or restricted details | Docs updated 2026-12-31; licensing remains unresolved by owner decision in `#22` | `#5`, `#22`, `#26` |
+| NFR-002 | Documentation distinguishes tested prototype behavior from unverified ML quality, security, licensing, and clinical claims; zero hype or restricted details | Docs updated 2026-12-31; Apache-2.0 license added 2027-01-02 | `#5`, `#22`, `#26` |
 | NFR-003 | API-only hash-locked install (`requirements-api*.txt`), `pip check`, Ruff `E9,F`, Black on `tests/`, `pip-audit`, and real loopback Uvicorn smoke | Verified on Python 3.11.9/Windows (CI matrix Python 3.11/3.13); 0 alerts on API-only locks | `#12`, `#26` |
 | NFR-004 | Fail-closed config (`ALLOWED_HOSTS`, `ALLOWED_ORIGINS`, `ENABLE_CREDENTIALS=false`, stdout-default JSON logs with rollback), sanitized 422/500 handlers with baseline security headers, error-type logging (`prediction.py:101`), and non-root container / `sync: false` Render / PR-gated CI templates | Implemented in PR `#30` (`config.py`, `logging.py`, `main.py`, `prediction.py`, `dataset_fetch.py`, `Dockerfile`, `docker-compose.yml`, `render.yaml`, `ci.yml`); Docker runtime unverified locally (`#9`) | `#9`, `#10`, `#15`, `#18`, `#27` |
 | NFR-005 | Legacy ML dependency manifests reconciled or retired before enabling automatic ML tests or unskipping them in Trivy | Open; CVE counts retained in [engineering-evidence.md](../engineering-evidence.md#legacy-ml-dependency-scans) | `#4`, `#27` |
@@ -57,7 +56,7 @@ Related context: [USERS.md](USERS.md) · [LANDSCAPE.md](LANDSCAPE.md) ·
 - **Frontend CI:** pass `npm ci`, lint (`--max-warnings 0`), type-check, build (`sourcemap: false`), Playwright, `npm audit --omit=dev` (0 alerts), and `npm audit --audit-level=moderate` (0 alerts) on Node 22/24. (Met locally on Node 22.18.0 and hosted Linux CI on PR `#30`.)
 - **ML evaluation (unmet):** locked environment, leak-free split, multi-seed / CV uncertainty intervals, calibration check, and explicit `cp` review under `#6`/`#28`.
 - **Container execution (unmet):** build and health-probe the API image under Docker (`#9`).
-- **Redistribution rights (unmet):** authoritative code license decision in `#22`.
+- **Redistribution rights:** Apache-2.0, with third-party credits in `NOTICE` (`#22`).
 
 ## Roadmap (Now / Next / Later)
 
@@ -65,7 +64,7 @@ Related context: [USERS.md](USERS.md) · [LANDSCAPE.md](LANDSCAPE.md) ·
 | --- | --- | --- |
 | **Done (merged 2027-01-01)** | M1 frontend probe (`8ab0e12`, PR #24) and M2 offline API startup (`1a37691`, PR #25) | Milestones 1–2 (`#5`, `#12`) |
 | **Done (M3, merged 2027-01-01)** | Security, config, contract, notebook, container, CI (`main` pushes + all PRs), community health files, dead-code/Tailwind cleanup, ESLint 10 (`#23`), and README overhaul in [PR #30](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/30) | Closed: `#1, #8, #15, #23, #26, #27`. Still open: `#9, #10, #18` ([Milestone 3](https://github.com/aaron-seq/heart-diseases-prediction-tool/milestone/3)) |
-| **Next** | Spike leak-free `scikit-learn` + `skops` baseline (`FEAT-003`); resolve ML dependency stack (`#4`), real-model API contract (`#7`), Docker runtime (`#9`), held-out evaluation (`#6`), and license (`#22`) | `#4, #6, #7, #9, #22, #28` |
+| **Next** | Spike leak-free `scikit-learn` + `skops` baseline (`FEAT-003`); resolve ML dependency stack (`#4`), real-model API contract (`#7`), Docker runtime (`#9`), and held-out evaluation (`#6`) | `#4, #6, #7, #9, #28` |
 | **Later** | Consider interactive synthetic-example research prediction form UI (`FEAT-001`) only after verified model/API contracts and explicit owner sign-off | `#29` |
 
 No due dates, staffing assignments, risk acceptances, or release commitments are

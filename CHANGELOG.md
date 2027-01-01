@@ -10,6 +10,8 @@ Changes below were merged into `main` on 2027-01-01 in PRs `#24`, `#25`, and
 `#30`.
 
 ### Added
+- **License (`#22`):** `LICENSE` (Apache-2.0) and `NOTICE` with the Packt and UCI
+  credits.
 - **OSS readiness & community files (PR `#30`):** `SECURITY.md`,
   `CODE_OF_CONDUCT.md`, `CHANGELOG.md`, `.github/dependabot.yml` (monthly
   updates with 7-day cooldown, at most 2 open PRs per area, legacy ML files

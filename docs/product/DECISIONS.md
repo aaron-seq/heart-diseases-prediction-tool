@@ -45,6 +45,7 @@ explicit human repository-owner decision. Technical one-way-door records are in
 | Issue | Date | Decision | Source |
 | --- | --- | --- | --- |
 | `#22` — Licensing & redistribution | 2026-11-04 | Explicitly keep repository code licensing **unresolved** pending redistribution evidence. No license file added; no grant or consent inferred. | Owner decision recorded in [issue #22](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/22) |
+| `#22` — Licensing & redistribution | 2027-01-02 | License the repository under **Apache-2.0**, replacing the 2026-11-04 decision. Packt (MIT) and UCI (CC BY 4.0) are credited in [`NOTICE`](../../NOTICE). | Owner decision, recorded in the pull request that adds [`LICENSE`](../../LICENSE) |
 
 ## Deferred decisions
 

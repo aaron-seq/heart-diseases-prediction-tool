@@ -31,7 +31,7 @@ Last updated: 2027-01-02, Asia/Kolkata.
 
 ## Live GitHub tracking (verified 2027-01-02)
 
-- **Repository posture:** public; `community/profile` is `85%` on `main` (`LICENSE` is missing); no license file (`#22` owner explicitly kept unresolved on 2026-11-04); branch protection HTTP 404 (not protected); secret scanning disabled; Dependabot version updates run monthly; GitHub sidebar `description` and `topics` await owner update.
+- **Repository posture:** public; Apache-2.0 license (`#22`, owner decision 2027-01-02); branch protection HTTP 404 (not protected); secret scanning disabled; Dependabot version updates run monthly; GitHub sidebar `description` and `topics` await owner update.
 - **Private Project #13:** `https://github.com/users/aaron-seq/projects/13` (21 items, `public: false`, last checked 2026-12-28).
 - **Milestones:**
   - Milestone 1: PR #24 merged, `#5` closed.
@@ -83,5 +83,5 @@ not independent human approval**.
 3. **`#6`:** execute locked evaluation notebook with variance/calibration and explicit owner decision on `cp` mapping (`arXiv:2611.33248`).
 4. **`#7`:** real-model artifact loading, `PREPROCESSING_VERSION` enforcement in `load_model`, and live inference/SHAP verification.
 5. **`#9`:** Docker image build, non-root runtime, and `HEALTHCHECK` verification in an environment with a Docker daemon.
-6. **`#22`:** authoritative repository code license decision before redistribution.
+6. **`#22`:** Apache-2.0 chosen and added; the owner closes the issue.
 7. **`#29` (`FEAT-001`, Later):** consider synthetic-example prediction form UI only after verified model/API contract and owner approval.
