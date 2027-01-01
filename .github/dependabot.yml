@@ -1,0 +1,45 @@
+# Dependabot alerts and version updates require maintainer enablement in GitHub repository settings.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    groups:
+      actions-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "npm"
+    directory: "/frontend"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    groups:
+      frontend-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    # Note: ESLint 10 flat config resolved #23 in PR #30.
+    # Review major lint/toolchain upgrades separately from routine minor/patch updates.
+
+  - package-ecosystem: "pip"
+    directory: "/backend"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    # Dependabot pip cannot ignore individual manifest filenames, so this
+    # covers both legacy unhashed manifests (#4) and hash-locked
+    # requirements-api*.{in,txt}. Avoid broad "*" grouping here because bumping
+    # requirements-api.in without regenerating --require-hashes .txt lockfiles
+    # desyncs installs and mixes legacy ML updates with API-only locks.
+    open-pull-requests-limit: 5

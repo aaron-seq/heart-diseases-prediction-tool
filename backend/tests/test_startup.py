@@ -22,7 +22,9 @@ def test_model_load_failure_keeps_api_available(
 
     predictor = service.predictor
     monkeypatch.setattr(predictor, "load_model", fail_load)
-    with TestClient(application_modules["main"].create_application()) as client:
+    with TestClient(
+        application_modules["main"].create_application(), base_url="http://localhost"
+    ) as client:
         health = client.get("/api/v1/health")
         assert health.status_code == 200
         assert health.json()["status"] == "degraded"
@@ -69,7 +71,9 @@ def test_missing_optional_dependencies_leave_real_service_unready(
         raise ModuleNotFoundError("synthetic missing ML dependency")
 
     monkeypatch.setattr(service, "_create_predictor", missing_dependency)
-    with TestClient(application_modules["main"].create_application()) as client:
+    with TestClient(
+        application_modules["main"].create_application(), base_url="http://localhost"
+    ) as client:
         assert client.get("/api/v1/live").status_code == 200
         assert client.get("/api/v1/health").json()["status"] == "degraded"
         assert client.get("/api/v1/model-status").json()["model_version"] == "unknown"
@@ -82,8 +86,27 @@ def test_missing_optional_dependencies_leave_real_service_unready(
     [
         None,
         [],
+        {},
         {"model_version": 12},
+        {
+            "model_version": "",
+            "training_date": "2026-01-01T00:00:00+00:00",
+            "test_accuracy": 0.9,
+        },
+        {
+            "model_version": "   ",
+            "training_date": "2026-01-01T00:00:00+00:00",
+            "test_accuracy": 0.9,
+        },
+        {
+            "model_version": "unknown",
+            "training_date": "2026-01-01T00:00:00+00:00",
+            "test_accuracy": 0.9,
+        },
         {"training_date": None},
+        {"model_version": "v1", "test_accuracy": 0.9},
+        {"model_version": "v1", "training_date": "not-a-date", "test_accuracy": 0.9},
+        {"model_version": "v1", "training_date": "2026-01-01T00:00:00+00:00"},
         {"test_accuracy": "0.95"},
         {"test_accuracy": True},
         {"test_accuracy": float("nan")},
@@ -95,7 +118,9 @@ def test_missing_optional_dependencies_leave_real_service_unready(
 def test_invalid_metadata_never_reports_ready(application_modules, service, metadata):
     service.predictor.model_metadata = metadata
     with TestClient(
-        application_modules["main"].create_application(), raise_server_exceptions=False
+        application_modules["main"].create_application(),
+        base_url="http://localhost",
+        raise_server_exceptions=False,
     ) as client:
         health = client.get("/api/v1/health")
         assert health.status_code == 200
@@ -117,7 +142,11 @@ def test_invalid_metadata_after_reload_revokes_readiness(service):
 
 @pytest.mark.parametrize("accuracy", [0, 0.95, 1.0])
 def test_valid_accuracy_boundaries_preserve_readiness(service, accuracy):
-    service.predictor.model_metadata = {"test_accuracy": accuracy}
+    service.predictor.model_metadata = {
+        "model_version": "boundary-test-model",
+        "training_date": "2026-01-01T00:00:00+00:00",
+        "test_accuracy": accuracy,
+    }
     asyncio.run(service.initialize_service())
     assert service.is_model_loaded is True
     assert service.get_model_health_status().model_accuracy == accuracy

@@ -42,17 +42,19 @@ export type ThalassemiaType =
 export interface HeartDiseaseRiskPrediction {
   has_heart_disease_risk: boolean;
   risk_probability: number;
-  risk_level: string;
+  risk_level: 'Low Risk' | 'Moderate Risk' | 'High Risk';
   confidence_score: number;
   primary_risk_factors: string[];
   protective_factors: string[];
+  /** @deprecated Always an empty array in non-clinical mode. */
   lifestyle_recommendations: string[];
+  /** @deprecated Always an empty array in non-clinical mode. */
   medical_recommendations: string[];
 }
 
 export interface PredictionRequest {
   patient_data: PatientHealthData;
-  explain_prediction: boolean;
+  explain_prediction?: boolean;
 }
 
 export interface ModelHealthStatus {
@@ -65,40 +67,8 @@ export interface ModelHealthStatus {
 }
 
 export interface APIHealthResponse {
-  status: string;
+  status: 'healthy' | 'degraded';
   timestamp: string;
   version: string;
   model_status: ModelHealthStatus;
-}
-
-// Form-specific types
-export type PatientFormData = PatientHealthData;
-
-export interface RiskVisualizationData {
-  name: string;
-  value: number;
-  color: string;
-}
-
-// UI Component Props
-export interface PredictionResultProps {
-  prediction: HeartDiseaseRiskPrediction;
-  patientData: PatientHealthData;
-}
-
-export interface HealthFormProps {
-  onSubmit: (data: PatientHealthData) => void;
-  isLoading: boolean;
-}
-
-export interface RiskFactorCardProps {
-  title: string;
-  factors: string[];
-  type: 'risk' | 'protective';
-}
-
-export interface RecommendationCardProps {
-  title: string;
-  recommendations: string[];
-  type: 'lifestyle' | 'medical';
 }

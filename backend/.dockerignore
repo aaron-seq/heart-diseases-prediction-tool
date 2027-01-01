@@ -22,6 +22,7 @@ wheels/
 
 # Virtual environments
 venv/
+.venv*/
 env/
 ENV/
 env.bak/
@@ -34,31 +35,49 @@ venv.bak/
 *.swo
 *~
 .DS_Store
+Thumbs.db
 
 # Testing
+tests/
 .pytest_cache/
 .coverage
 .coverage.*
+coverage.xml
 htmlcov/
 .tox/
 .nox/
+.ruff_cache/
+.mypy_cache/
+requirements-api-test.*
+requirements.txt
+requirements-runtime.txt
+requirements-api.in
+examples/
 
 # Models and data (mount separately in production)
 models/saved_models/*
 !models/saved_models/.gitkeep
 data/
+mlruns/
 *.h5
+*.keras
 *.pkl
 *.joblib
+*.skops
+*.db
+*.sqlite*
 
-# Logs
+# Logs and reports
 logs/
 *.log
+*.sarif
 
-# Environment
+# Environment and keys
 .env
-.env.local
-.env.*.local
+.env.*
+.env.example
+*.pem
+*.key
 
 # Git
 .git/
@@ -76,5 +95,5 @@ LICENSE
 .travis.yml
 
 # Docker
-docker-compose.yml
+docker-compose*.yml
 Dockerfile*

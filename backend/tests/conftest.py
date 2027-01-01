@@ -15,7 +15,11 @@ from fastapi.testclient import TestClient
 
 class ControlledPredictor:
     def __init__(self):
-        self.model_metadata = {"model_version": "controlled-test-model"}
+        self.model_metadata = {
+            "model_version": "controlled-test-model",
+            "training_date": "2026-01-01T00:00:00+00:00",
+            "test_accuracy": 0.85,
+        }
         self.load_calls = 0
         self.training_calls = 0
         self.prediction_inputs = []
@@ -70,7 +74,9 @@ def service(application_modules, monkeypatch):
 
 @pytest.fixture
 def client(application_modules, service):
-    with TestClient(application_modules["main"].create_application()) as client:
+    with TestClient(
+        application_modules["main"].create_application(), base_url="http://localhost"
+    ) as client:
         yield client
 
 

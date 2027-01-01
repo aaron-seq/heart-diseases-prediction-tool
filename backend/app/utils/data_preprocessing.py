@@ -3,14 +3,36 @@ Advanced data preprocessing utilities for heart disease prediction.
 Handles data cleaning, feature engineering, and transformation.
 """
 
+import io
+from typing import Tuple, Dict, Any, Optional
+
 import pandas as pd
 import numpy as np
-from typing import Tuple, Dict, Any, Optional
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
 from sklearn.impute import SimpleImputer
 from loguru import logger
+
+from .dataset_fetch import (
+    UCI_CLEVELAND_SHA256,
+    UCI_CLEVELAND_URL,
+    _sanitize_url_for_log,
+    fetch_verified_csv_bytes,
+)
+
+__all__ = [
+    "PREPROCESSING_VERSION",
+    "NUMERIC_FEATURES",
+    "CATEGORICAL_FEATURES",
+    "UCI_CLEVELAND_URL",
+    "UCI_CLEVELAND_SHA256",
+    "HeartDiseaseDataPreprocessor",
+]
+
+PREPROCESSING_VERSION = "2.0.0-explicit-categorical"
+NUMERIC_FEATURES = ['age', 'trestbps', 'chol', 'thalach', 'oldpeak']
+CATEGORICAL_FEATURES = ['sex', 'cp', 'fbs', 'restecg', 'exang', 'slope', 'ca', 'thal']
 
 
 class HeartDiseaseDataPreprocessor:
@@ -30,35 +52,51 @@ class HeartDiseaseDataPreprocessor:
         
         logger.info("Heart disease data preprocessor initialized")
     
-    def load_raw_dataset(self, data_url: str) -> pd.DataFrame:
+    def load_raw_dataset(
+        self,
+        data_url: str,
+        expected_sha256: Optional[str] = None,
+        max_bytes: int = 1_048_576,
+    ) -> pd.DataFrame:
         """
         Load and perform initial cleaning of the heart disease dataset.
-        
+
         Args:
-            data_url: URL to the dataset
-            
+            data_url: HTTPS URL to the dataset
+            expected_sha256: Optional expected SHA-256 hex digest (defaults to
+                UCI_CLEVELAND_SHA256 for UCI_CLEVELAND_URL)
+            max_bytes: Maximum allowed download size in bytes
+
         Returns:
             Cleaned DataFrame
         """
         try:
-            logger.info(f"Loading dataset from: {data_url}")
-            
-            # Load data with proper column names
-            raw_data = pd.read_csv(
-                data_url, 
-                names=self.feature_column_names + [self.target_column_name],
-                na_values='?'
+            logger.info(f"Loading dataset from: {_sanitize_url_for_log(data_url)}")
+
+            payload = fetch_verified_csv_bytes(
+                data_url=data_url,
+                expected_sha256=expected_sha256,
+                max_bytes=max_bytes,
+                timeout=30,
             )
-            
+
+            # Load verified bytes with proper column names
+            raw_data = pd.read_csv(
+                io.BytesIO(payload),
+                names=self.feature_column_names + [self.target_column_name],
+                na_values=['?'],
+                dtype=float,
+            )
+
             logger.info(f"Dataset loaded successfully. Shape: {raw_data.shape}")
-            
+
             # Basic data quality checks
             self._perform_data_quality_checks(raw_data)
-            
+
             return raw_data
-            
+
         except Exception as error:
-            logger.error(f"Failed to load dataset: {error}")
+            logger.error(f"Failed to load dataset: {type(error).__name__}")
             raise
     
     def _perform_data_quality_checks(self, dataframe: pd.DataFrame) -> None:
@@ -80,23 +118,20 @@ class HeartDiseaseDataPreprocessor:
     
     def create_preprocessing_pipeline(self, dataframe: pd.DataFrame) -> ColumnTransformer:
         """
-        Create comprehensive preprocessing pipeline.
-        
+        Create an unfitted preprocessing pipeline using explicit feature lists.
+
         Args:
-            dataframe: Input DataFrame for pipeline fitting
-            
+            dataframe: Unused legacy parameter retained for caller compatibility.
+
         Returns:
-            Fitted ColumnTransformer pipeline
+            Unfitted ColumnTransformer pipeline (call fit or prepare_training_data).
         """
         
         logger.info("Creating preprocessing pipeline...")
-        
-        # Separate features from target
-        features_df = dataframe.drop(self.target_column_name, axis=1)
-        
-        # Identify numeric and categorical features
-        numeric_feature_names = features_df.select_dtypes(include=[np.number]).columns.tolist()
-        categorical_feature_names = features_df.select_dtypes(exclude=[np.number]).columns.tolist()
+
+        # Use explicit numeric/categorical lists so integer-coded categories are one-hot encoded.
+        numeric_feature_names = NUMERIC_FEATURES
+        categorical_feature_names = CATEGORICAL_FEATURES
         
         logger.info(f"Numeric features: {numeric_feature_names}")
         logger.info(f"Categorical features: {categorical_feature_names}")
@@ -121,7 +156,7 @@ class HeartDiseaseDataPreprocessor:
         logger.info("Preprocessing pipeline created successfully")
         return self.preprocessing_pipeline
     
-    def prepare_training_data(self, dataframe: pd.DataFrame) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    def prepare_training_data(self, dataframe: pd.DataFrame) -> Tuple[np.ndarray, np.ndarray, list[str]]:
         """
         Prepare data for model training.
         
@@ -137,6 +172,8 @@ class HeartDiseaseDataPreprocessor:
         # Separate features and target
         feature_data = dataframe.drop(self.target_column_name, axis=1)
         target_data = dataframe[self.target_column_name]
+        if target_data.isna().any():
+            raise ValueError("Target column contains missing values")
         
         # Convert multi-class target to binary (0: no disease, 1: disease)
         binary_target = (target_data > 0).astype(int)
@@ -147,7 +184,7 @@ class HeartDiseaseDataPreprocessor:
         
         # Get feature names after preprocessing
         self.feature_names_after_encoding = self._extract_feature_names_after_encoding(
-            preprocessing_pipeline, feature_data
+            preprocessing_pipeline, processed_features.shape[1]
         )
         
         logger.info(f"Training data prepared. Features shape: {processed_features.shape}")
@@ -156,18 +193,18 @@ class HeartDiseaseDataPreprocessor:
         return processed_features, binary_target, self.feature_names_after_encoding
     
     def _extract_feature_names_after_encoding(
-        self, 
-        pipeline: ColumnTransformer, 
-        original_features: pd.DataFrame
+        self,
+        pipeline: ColumnTransformer,
+        feature_count: int,
     ) -> list:
         """Extract feature names after one-hot encoding."""
-        
+
         try:
             feature_names = pipeline.get_feature_names_out()
             return list(feature_names)
         except Exception as error:
-            logger.warning(f"Could not extract feature names: {error}")
-            return [f"feature_{i}" for i in range(pipeline.transform(original_features).shape[1])]
+            logger.warning(f"Could not extract feature names: {type(error).__name__}")
+            return [f"feature_{i}" for i in range(feature_count)]
     
     def transform_single_prediction_input(self, patient_data: Dict[str, Any]) -> np.ndarray:
         """
@@ -190,14 +227,3 @@ class HeartDiseaseDataPreprocessor:
         processed_input = self.preprocessing_pipeline.transform(input_dataframe)
         
         return processed_input
-    
-    def get_feature_importance_mapping(self) -> Dict[str, int]:
-        """Get mapping of feature names to indices after preprocessing."""
-        
-        if self.feature_names_after_encoding is None:
-            raise ValueError("Feature names not available. Run data preparation first.")
-        
-        return {
-            feature_name: index 
-            for index, feature_name in enumerate(self.feature_names_after_encoding)
-        }

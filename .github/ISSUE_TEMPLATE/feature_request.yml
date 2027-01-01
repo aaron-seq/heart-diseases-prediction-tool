@@ -1,0 +1,49 @@
+name: Feature request
+description: Propose a focused improvement grounded in a user or maintainer outcome.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This repository is an educational, non-clinical demonstration project — not a medical device.
+        Do not include secrets, `.env` values, or real patient data.
+
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Outcome / job to be done
+      description: Describe the goal using "When..., I want..., so I can...".
+      placeholder: When <situation>, I want <capability>, so I can <outcome>.
+    validations:
+      required: true
+
+  - type: textarea
+    id: workaround
+    attributes:
+      label: Current workaround
+      description: How do you handle this today, if at all?
+    validations:
+      required: false
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence or source links
+      description: Link related issues, docs, PRs, or public references supporting the request.
+    validations:
+      required: false
+
+  - type: textarea
+    id: smallest_slice
+    attributes:
+      label: Smallest useful slice
+      description: What is the smallest self-contained change that would deliver value?
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: non_clinical_ack
+    attributes:
+      label: Non-clinical scope acknowledgement
+      options:
+        - label: I acknowledge this project is educational/non-clinical and this request does not ask to make clinical diagnosis/treatment claims or store real patient data.
+          required: true

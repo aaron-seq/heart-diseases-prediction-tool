@@ -1,0 +1,85 @@
+name: Bug report
+description: Report a reproducible bug in the UI, API, notebook, container/CI setup, or documentation.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This repository is an educational, non-clinical demonstration project — not a medical device.
+        **Safety reminder:** Do not paste secrets, `.env` values, API keys, or real patient data in this issue.
+        Report security vulnerabilities privately via repository security advisories, not public issues.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Briefly describe the bug and what is broken.
+      placeholder: Concise summary of the issue
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      description: Select the primary area affected.
+      options:
+        - Frontend
+        - Backend API
+        - Notebook
+        - Docker / CI
+        - Documentation
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      description: Exact commands, inputs (synthetic/example only), or clicks needed to reproduce.
+      placeholder: |
+        1. Run `...`
+        2. Send or open `...`
+        3. Observe `...`
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected_actual
+    attributes:
+      label: Expected vs. actual behavior
+      description: What did you expect to happen, and what happened instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python/Node/Docker versions, and branch or commit SHA.
+      placeholder: |
+        - OS:
+        - Python:
+        - Node.js:
+        - Branch / commit:
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Safe logs or error output
+      description: Do not paste secrets, `.env` values, or real patient data.
+      render: text
+    validations:
+      required: false
+
+  - type: dropdown
+    id: synthetic_only
+    attributes:
+      label: Data safety check
+      description: Does this report contain only synthetic, de-identified, or public example data (no secrets or real patient data)?
+      options:
+        - "Yes"
+        - "No"
+    validations:
+      required: true

@@ -1,35 +1,32 @@
-# Multi-stage build for optimized production image
-FROM python:3.11-slim as builder
+# Multi-stage build for optimized API-only production image
+# Note: Prediction/readiness stay degraded (503) until issues #4/#7 supply real artifacts.
+FROM python:3.11-slim AS builder
 
-WORKDIR /app
+WORKDIR /build
 
-# Install build dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc \
-    g++ \
-    && rm -rf /var/lib/apt/lists/*
-
-# Copy and install Python dependencies
-COPY requirements.txt .
-RUN pip install --user --no-cache-dir -r requirements.txt
+# Install hash-locked API dependencies into an isolated venv (no gcc/g++ needed)
+COPY requirements-api.txt .
+RUN python -m venv /opt/venv \
+    && /opt/venv/bin/pip install --no-cache-dir --require-hashes -r requirements-api.txt
 
 # Runtime stage
 FROM python:3.11-slim
 
 WORKDIR /app
 
-# Copy Python packages from builder
-COPY --from=builder /root/.local /root/.local
-ENV PATH=/root/.local/bin:$PATH
+# Copy isolated venv from builder
+COPY --from=builder /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
 
 # Create non-root user for security
 RUN groupadd -r appuser && useradd -r -g appuser appuser
 
-# Copy application code
+# Copy application code (root-owned, read-only to appuser)
 COPY app/ ./app/
 
-# Create directories for models and logs
-RUN mkdir -p models/saved_models logs && chown -R appuser:appuser /app
+# Create writable directories only for runtime logs and model mount point
+RUN mkdir -p /app/models/saved_models /app/logs \
+    && chown -R appuser:appuser /app/models /app/logs
 
 # Switch to non-root user
 USER appuser
@@ -42,9 +39,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # Expose port
 EXPOSE 8000
 
-# Health check using wget (available in slim image)
+# Health check using stdlib urllib (no wget/curl needed in slim image)
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
-    CMD wget --spider -q http://localhost:8000/api/v1/health || exit 1
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=5)" || exit 1
 
 # Run the application
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
