@@ -178,6 +178,7 @@ Integrated cleanly onto PR `#30` (`08b4d30` → `466d355` combining `956cef0` CI
 ## Small scikit-learn baseline (`#28`, 2027-01-02)
 
 - **Tests (Linux, Python 3.11 and 3.13):** 129 passed with `requirements-ml.txt` installed; 108 passed and 1 module skipped without it, plus the API-only Uvicorn smoke check. The 21 model tests train on made-up rows.
+- **Scores on UCI Cleveland ([CI run](https://github.com/aaron-seq/heart-diseases-prediction-tool/actions/runs/53205611222), same on 3.11 and 3.13):** 5-fold cross-validation repeated 10 times gave ROC-AUC `0.9145 ± 0.0325`, PR-AUC `0.9126 ± 0.0335`, Brier `0.1152 ± 0.0240`, log loss `0.3726 ± 0.0671`, and accuracy `0.8531 ± 0.0463`. These equal the December trial's scores. The saved model got 54 of 61 held-out records right.
 - **Across Python versions:** a model trained on 3.11 loaded and answered on 3.13, with the same scikit-learn version.
 - **Dependency audit:** `pip-audit` found no known vulnerabilities in `requirements-ml.txt` (11 packages).
 - **Lock:** built on Python 3.11 with `pip-tools` 7.5.2, from `backend/`:
