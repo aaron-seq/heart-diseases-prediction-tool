@@ -6,7 +6,7 @@
 
 **A non-clinical UCI Cleveland research prototype with an offline-capable FastAPI API, React health-probe UI, and reproducible tabular ML notebook.**
 
-[![API Startup CI](https://github.com/aaron-seq/heart-diseases-prediction-tool/actions/workflows/api-startup.yml/badge.svg?branch=fix%2Fmilestone-3-hardening-contracts)](https://github.com/aaron-seq/heart-diseases-prediction-tool/actions/workflows/api-startup.yml)
+[![API Startup CI](https://github.com/aaron-seq/heart-diseases-prediction-tool/actions/workflows/api-startup.yml/badge.svg?branch=main)](https://github.com/aaron-seq/heart-diseases-prediction-tool/actions/workflows/api-startup.yml)
 ![Python 3.11 | 3.13](https://img.shields.io/badge/python-3.11%20%7C%203.13-3776AB?logo=python&logoColor=white)
 ![Node 22 | 24](https://img.shields.io/badge/node-22%20%7C%2024-339933?logo=node.js&logoColor=white)
 [![License: Unresolved (#22)](https://img.shields.io/badge/license-unresolved%20(%2322)-lightgrey)](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/22)
@@ -185,7 +185,7 @@ heart-diseases-prediction-tool/
 │   ├── ISSUE_TEMPLATE/             # YAML bug & feature forms + config.yml
 │   ├── workflows/                  # api-startup.yml (active) & ci.yml (main push + PRs; manual legacy ML)
 │   ├── PULL_REQUEST_TEMPLATE.md
-│   └── dependabot.yml              # Weekly updates (7d cooldown): grouped github-actions/npm; ungrouped pip
+│   └── dependabot.yml              # Monthly updates, at most 2 open PRs per area; legacy ML files excluded
 ├── backend/
 │   ├── app/
 │   │   ├── api/endpoints/          # health.py (/health, /ready, /live) & prediction.py
@@ -227,7 +227,7 @@ heart-diseases-prediction-tool/
 
 Snapshot as of `2026-12-24` (full citations in [docs/product/LANDSCAPE.md](docs/product/LANDSCAPE.md)):
 
-| Capability | This repo (M3 PR `#30`) | `Emart29/Heart-Disease-Prediction` | `VikrantKadam028/CardioXAI` | AHA PREVENT |
+| Capability | This repo (after PR `#30`) | `Emart29/Heart-Disease-Prediction` | `VikrantKadam028/CardioXAI` | AHA PREVENT |
 | --- | --- | --- | --- | --- |
 | Clinical validation / population cohort | **No** (1988 UCI, `n=303`) | No | No (297 rows) | Yes (6.6M adults) |
 | Authoritative code license | **No** (`#22` unresolved) | MIT | MIT | Published equations |
@@ -236,7 +236,7 @@ Snapshot as of `2026-12-24` (full citations in [docs/product/LANDSCAPE.md](docs/
 | Live web prediction UI | **No** (health probe only; `#29` Later) | Streamlit | React | External calculators |
 | Non-clinical framing & empty advice `[]` | **Yes** | Not audited | Verbatim disclaimer | Clinical guidance |
 
-Open gaps not closed by PR `#30`: `#4` (legacy ML CVEs), `#6` (evaluation/`cp` review), `#7` (real-model contract), `#9` (Docker runtime unverified locally), `#22` (license unresolved). Stacked draft PRs: [PR #24](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/24) → [PR #25](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/25) → [PR #30](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/30).
+Open gaps not closed by PR `#30`: `#4` (legacy ML CVEs), `#6` (evaluation/`cp` review), `#7` (real-model contract), `#9` (Docker runtime unverified locally), `#22` (license unresolved). [PR #24](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/24), [PR #25](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/25), and [PR #30](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/30) were merged on 2027-01-01.
 
 <p align="right"><a href="#top">↑ Back to top</a></p>
 
@@ -251,7 +251,7 @@ Open gaps not closed by PR `#30`: `#4` (legacy ML CVEs), `#6` (evaluation/`cp` r
 - **API returns HTTP `400 Invalid host header`:** ensure the request `Host` matches `ALLOWED_HOSTS` (defaults: `localhost`, `127.0.0.1`). Set `ALLOWED_HOSTS` explicitly as a JSON array in production.
 - **API returns HTTP `413`:** request bodies are limited to 64 KiB; a complete `/predict` payload is under 1 KiB. A `422` lists at most 20 validation errors.
 - **API returns `degraded` (`200`) / `503` on `/ready` and `/predict`:** expected in API-only mode without ML packages or valid `model_metadata.json`.
-- **`npm audit --audit-level=moderate` reports `0` vulnerabilities:** upgraded from EOL ESLint 8 / `@typescript-eslint` v6 to ESLint 10 flat config (`eslint@10.17.0`, `typescript-eslint@8.79.0`, `minimatch@11.0.31`) in PR `#30` (resolving [#23](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/23) pending merge).
+- **`npm audit --audit-level=moderate` reports `0` vulnerabilities:** upgraded from EOL ESLint 8 / `@typescript-eslint` v6 to ESLint 10 flat config (`eslint@10.17.0`, `typescript-eslint@8.79.0`, `minimatch@11.0.31`) in PR `#30` ([#23](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/23)).
 - **Legacy ML manifests (`backend/requirements.txt`, `backend/requirements-runtime.txt`):** unpinned/vulnerable packages **not** installed by API-only startup or CI. Canonical scan counts live in [docs/engineering-evidence.md](docs/engineering-evidence.md#legacy-ml-dependency-scans) (`#4`).
 - **Notebook unexecuted (`null` outputs) & `cp` reversal caveat:** held-out evaluation and calibration remain open (`#6`, `#7`). `major_vessels_colored` accepts `0`–`3` matching observed UCI Cleveland data; nominal `cp` labels in `ml_service.py` are unchanged pending owner review of preprint [`arXiv:2611.33248`](https://arxiv.org/abs/2611.33248) (Nov 2026).
 - **Non-clinical outputs:** `lifestyle_recommendations` and `medical_recommendations` return `[]`; `explain_prediction` is accepted for compatibility but has no effect.
@@ -262,7 +262,7 @@ Open gaps not closed by PR `#30`: `#4` (legacy ML CVEs), `#6` (evaluation/`cp` r
 <details>
 <summary><strong>Roadmap &amp; open work</strong></summary>
 
-- **In review (stacked draft PRs):** [PR #24](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/24) (M1 frontend, `#5`) → [PR #25](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/25) (M2 API startup, `#12`) → [PR #30](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/30) (M3 hardening, cleanup, OSS readiness).
+- **Done (merged 2027-01-01):** [PR #24](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/24) (M1 frontend, `#5`), [PR #25](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/25) (M2 API startup, `#12`), and [PR #30](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/30) (M3 hardening, cleanup, OSS readiness).
 - **Next:** [#28](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/28) (`scikit-learn` + `skops==0.16.0` baseline spike completed — conditional **Go** on `LogisticRegression`), [#4](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/4) (legacy ML CVEs), [#6](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/6) (evaluation & `cp` review), [#7](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/7) (real-model contract), [#9](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/9) (Docker runtime), [#22](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/22) (code license).
 - **Later:** [#29](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/29) (synthetic-example research prediction form UI — gated on verified model contract and owner approval).
 
@@ -279,9 +279,9 @@ Open gaps not closed by PR `#30`: `#4` (legacy ML CVEs), `#6` (evaluation/`cp` r
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Setup checks, PR checklist, optional linter install |
 | [SECURITY.md](SECURITY.md) | Supported branches and private vulnerability reporting |
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Participation expectations (Contributor Covenant v2.1 principles) |
-| [CHANGELOG.md](CHANGELOG.md) | Unreleased changes across stacked draft PRs `#24`–`#30` |
+| [CHANGELOG.md](CHANGELOG.md) | Unreleased changes from PRs `#24`, `#25`, and `#30` |
 | [docs/product/PRODUCT.md](docs/product/PRODUCT.md) | Requirements, quality targets, Now/Next/Later roadmap |
-| [docs/product/PROJECT-STATUS.md](docs/product/PROJECT-STATUS.md) | Current checkpoint, PR stack, and continuation instructions |
+| [docs/product/PROJECT-STATUS.md](docs/product/PROJECT-STATUS.md) | Current checkpoint, merged work, and continuation instructions |
 | [docs/product/USERS.md](docs/product/USERS.md) | Evidence-graded segments, regulatory boundary, open hypotheses |
 | [docs/product/LANDSCAPE.md](docs/product/LANDSCAPE.md) | Comparable profiles, capability matrix, methodology literature |
 | [docs/product/GAP-AUDIT.md](docs/product/GAP-AUDIT.md) | Summary of audited claims and gaps |
