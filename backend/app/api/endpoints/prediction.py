@@ -3,8 +3,6 @@ API endpoints for heart disease prediction.
 """
 
 from fastapi import APIRouter, HTTPException, BackgroundTasks
-from typing import Dict
-from datetime import datetime
 from loguru import logger
 
 from ...models.schemas import (
@@ -24,8 +22,8 @@ router = APIRouter()
     description=(
         "Non-clinical research prototype endpoint (not for medical diagnosis or "
         "treatment). Returns a model score and risk tier label. Note: "
-        "`explain_prediction` is currently ignored unless the loaded predictor "
-        "has an initialized explainer."
+        "`explain_prediction` is accepted for compatibility but has no effect; "
+        "it does not turn explanations on or off."
     ),
 )
 async def predict_heart_disease_risk(
@@ -36,9 +34,8 @@ async def predict_heart_disease_risk(
     Estimate a non-clinical research risk score for a synthetic or anonymized input.
 
     This endpoint is a research prototype and is not intended for medical diagnosis
-    or treatment. `explain_prediction` is currently ignored unless the loaded
-    predictor has an initialized explainer. Recommendation lists are returned empty
-    for wire compatibility.
+    or treatment. `explain_prediction` is accepted for compatibility but has no
+    effect. Recommendation lists are returned empty for wire compatibility.
 
     Args:
         prediction_request: Input features and prediction options
@@ -108,43 +105,6 @@ async def get_model_health_status() -> ModelHealthStatus:
         )
 
 
-@router.post(
-    "/retrain-model",
-    summary="Retrain Model",
-    description="Trigger model retraining with latest data (Admin endpoint)."
-)
-async def retrain_model(background_tasks: BackgroundTasks) -> Dict[str, str]:
-    """
-    Retrain the heart disease prediction model.
-    
-    This endpoint triggers model retraining in the background.
-    Note: In production, this should be secured with proper authentication.
-    
-    Args:
-        background_tasks: Background task handler
-        
-    Returns:
-        Status message about retraining initiation
-    """
-    
-    try:
-        # Add retraining task to background
-        background_tasks.add_task(retrain_model_background)
-        
-        return {
-            "status": "success",
-            "message": "Model retraining initiated in background",
-            "timestamp": datetime.now().isoformat()
-        }
-        
-    except Exception as error:
-        logger.error(f"Failed to initiate model retraining: {error}")
-        raise HTTPException(
-            status_code=500,
-            detail="Failed to initiate model retraining"
-        )
-
-
 async def log_prediction_request() -> None:
     """Log prediction completion without patient or prediction payload fields."""
     
@@ -153,18 +113,3 @@ async def log_prediction_request() -> None:
         
     except Exception as error:
         logger.warning("Failed to log prediction request: {}", type(error).__name__)
-
-
-async def retrain_model_background() -> None:
-    """Background task for model retraining."""
-    
-    try:
-        logger.info("Starting background model retraining...")
-        
-        # Reinitialize the service (which will retrain if needed)
-        await ml_service._train_new_model()
-        
-        logger.info("Model retraining completed successfully")
-        
-    except Exception as error:
-        logger.error(f"Background model retraining failed: {error}")

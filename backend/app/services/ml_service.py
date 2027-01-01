@@ -3,7 +3,6 @@ Machine Learning service for heart disease prediction.
 Handles model operations and prediction logic.
 """
 
-import asyncio
 from datetime import datetime
 import math
 import time
@@ -59,23 +58,6 @@ class HeartDiseaseMLService:
         from ..models.heart_disease_predictor import EnhancedHeartDiseasePredictor
 
         return EnhancedHeartDiseasePredictor()
-
-    async def _train_new_model(self) -> None:
-        """Train a new model asynchronously."""
-        if self.predictor is None:
-            self.predictor = self._create_predictor()
-
-        # Run training in thread pool to avoid blocking
-        loop = asyncio.get_event_loop()
-
-        def train_model():
-            return self.predictor.train_model()
-
-        training_result = await loop.run_in_executor(None, train_model)
-        self.is_model_loaded = True
-
-        logger.info("New model trained successfully")
-        return training_result
 
     async def predict_heart_disease(
         self, patient_data: PatientHealthData

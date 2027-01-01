@@ -103,18 +103,6 @@ class HeartDiseaseAPIService {
   }
 
   /**
-   * Trigger model retraining (admin function)
-   */
-  async retrainModel(): Promise<{ status: string; message: string }> {
-    try {
-      const response = await this.api.post('/retrain-model');
-      return response.data;
-    } catch (error) {
-      throw this.handleAPIError(error);
-    }
-  }
-
-  /**
    * Handle API errors consistently
    */
   private handleAPIError(error: unknown): Error {

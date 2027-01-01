@@ -17,7 +17,7 @@ explicit human repository-owner decision. Technical one-way-door records are in
 ### `FEAT-002`: Honest non-clinical API outputs
 
 - **Decision:** **Build now** (implemented in `9c499bb` / `ac42ed4`, `#26`).
-- **Skeptic prevailed:** An initial draft kept threshold-keyed lifestyle and medical advice strings. The skeptic rejected hard-coded health advice as unsafe and unsupported on a non-clinical research prototype. `_generate_recommendations` now returns `{"lifestyle": [], "medical": []}` ([`ml_service.py:192-198`](../../backend/app/services/ml_service.py#L192)), keeping empty arrays on the wire for compatibility ([`schemas.py:147-152`](../../backend/app/models/schemas.py#L147)).
+- **Skeptic prevailed:** An initial draft kept threshold-keyed lifestyle and medical advice strings. The skeptic rejected hard-coded health advice as unsafe and unsupported on a non-clinical research prototype. `_generate_recommendations` now returns `{"lifestyle": [], "medical": []}` ([`ml_service.py:174-180`](../../backend/app/services/ml_service.py#L174)), keeping empty arrays on the wire for compatibility ([`schemas.py:147-152`](../../backend/app/models/schemas.py#L147)).
 - **Frontend alignment:** `App.tsx` renders an explicit `degraded` state (rejecting unexpected 200 payloads) and `<p role="note">` non-clinical disclaimer ([`App.tsx:4,18-20,22,34-36`](../../frontend/src/App.tsx#L4)).
 
 ### `FEAT-003`: Leak-free `scikit-learn` and `skops` serving baseline
@@ -28,7 +28,7 @@ explicit human repository-owner decision. Technical one-way-door records are in
 ### `FEAT-004`: Strict Pydantic v2 request/response contracts
 
 - **Decision:** **Build now** (implemented in `9c499bb` + post-review polish, `#26`).
-- **Scope:** `ConfigDict(extra="forbid")` on `PatientHealthData` and `PredictionRequest` ([`schemas.py:66,158`](../../backend/app/models/schemas.py#L66)), `major_vessels_colored` `ge=0, le=3` ([`schemas.py:108-110`](../../backend/app/models/schemas.py#L108)), `allow_inf_nan=False` on float metrics/inputs, `classify_risk_level` finiteness check ([`schemas.py:21-22`](../../backend/app/models/schemas.py#L21)), and explicit disclosure on `explain_prediction` that it is ignored unless an explainer is initialized ([`schemas.py:161-167`](../../backend/app/models/schemas.py#L161)).
+- **Scope:** `ConfigDict(extra="forbid")` on `PatientHealthData` and `PredictionRequest` ([`schemas.py:66,158`](../../backend/app/models/schemas.py#L66)), `major_vessels_colored` `ge=0, le=3` ([`schemas.py:108-110`](../../backend/app/models/schemas.py#L108)), `allow_inf_nan=False` on float metrics/inputs, `classify_risk_level` finiteness check ([`schemas.py:21-22`](../../backend/app/models/schemas.py#L21)), and explicit disclosure that `explain_prediction` has no effect ([`schemas.py:161-167`](../../backend/app/models/schemas.py#L161)).
 
 ### `FEAT-005`: Rejected candidate (failed 8/8 Anti-Gimmick Screen)
 
@@ -48,5 +48,5 @@ explicit human repository-owner decision. Technical one-way-door records are in
 
 ## Deferred decisions
 
-- **`cp` mapping in `ml_service.py:155-163`:** Empirical UCI Cleveland check (2026-12-24) aligns with preprint [`arXiv:2611.33248`](https://arxiv.org/abs/2611.33248), but label-to-integer mapping is unchanged until an explicit owner decision reviews downstream training/compatibility impacts.
+- **`cp` mapping in `ml_service.py:137-145`:** Empirical UCI Cleveland check (2026-12-24) aligns with preprint [`arXiv:2611.33248`](https://arxiv.org/abs/2611.33248), but label-to-integer mapping is unchanged until an explicit owner decision reviews downstream training/compatibility impacts.
 - **Branch protection / Dependabot / secret scanning:** Disabled/404 on GitHub as of 2026-12-24; enabling repository settings requires maintainer action outside this branch.

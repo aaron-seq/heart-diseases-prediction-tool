@@ -17,8 +17,13 @@ import uvicorn
 
 from .core.config import app_settings
 from .core.logging import configure_logging, teardown_logging
+from .core.request_limits import RequestBodyLimitMiddleware
 from .api.endpoints import prediction, health
 from .services.ml_service import ml_service
+
+
+# More than the number of declared /predict fields, so each can be reported once.
+MAX_VALIDATION_ERRORS = 20
 
 
 def _security_headers(path: str) -> dict[str, str]:
@@ -93,6 +98,9 @@ def create_application() -> FastAPI:
         openapi_url="/openapi.json",
     )
 
+    # Innermost middleware: 413 responses still get host, CORS, and security headers.
+    app.add_middleware(RequestBodyLimitMiddleware)
+
     # Add CORS middleware
     app.add_middleware(
         CORSMiddleware,
@@ -118,7 +126,8 @@ def create_application() -> FastAPI:
         prediction.router, tags=["Heart Disease Prediction"], prefix="/api/v1"
     )
 
-    # Sanitize validation errors: omit raw input (prevents payload echo and NaN/Inf 500s).
+    # Sanitize validation errors: omit raw input (prevents payload echo and NaN/Inf 500s)
+    # and list a bounded number of errors.
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(request, exc: RequestValidationError):
         sanitized_errors = [
@@ -127,7 +136,7 @@ def create_application() -> FastAPI:
                 "msg": str(err.get("msg", "Invalid value")),
                 "type": str(err.get("type", "value_error")),
             }
-            for err in exc.errors()
+            for err in exc.errors()[:MAX_VALIDATION_ERRORS]
         ]
         return JSONResponse(
             status_code=422,

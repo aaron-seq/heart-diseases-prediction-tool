@@ -38,8 +38,7 @@ Goal: run the API-only FastAPI backend and React health-probe UI locally with ze
 ```sh
 cd backend
 python -m venv .venv-api
-# Linux/macOS: . .venv-api/bin/activate
-# Windows PS:  .venv-api\Scripts\Activate.ps1
+. .venv-api/bin/activate   # Windows PowerShell: .venv-api\Scripts\Activate.ps1
 python -m pip install --require-hashes -r requirements-api.txt
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
@@ -87,7 +86,7 @@ Defaults live in [`backend/app/core/config.py`](backend/app/core/config.py) and 
 | Variable | Default | Rules / Notes |
 | --- | --- | --- |
 | `ALLOWED_ORIGINS` | `["http://localhost:3000","http://localhost:5173"]` | JSON array of explicit `http(s)` origins; rejects wildcards, userinfo, paths, queries, fragments, and trailing `?`/`#`/`:`. |
-| `ALLOWED_HOSTS` | `["localhost","127.0.0.1"]` | Non-empty JSON array of bare hostnames or IPs; strips whitespace; rejects empty lists, any `*` (incl. partial wildcards), schemes, paths, backslashes, userinfo, query/fragment, whitespace, and non-IP ports. |
+| `ALLOWED_HOSTS` | `["localhost","127.0.0.1"]` | Non-empty JSON array of bare hostnames or IPs; strips whitespace; rejects empty lists, any `*` (incl. partial wildcards), schemes, paths, backslashes, userinfo, query/fragment, whitespace, and non-IP ports. If unset, the API starts and answers only these local hosts. |
 | `ENABLE_CREDENTIALS` | `false` | CORS credentials disabled by default. |
 | `LOG_FILE` | unset (`None`) | Structured JSON emits to stdout only (`diagnose=False`, `backtrace=False`; two pre-lifespan init lines emit plain text to stderr). Set a path to add rotated disk logging with rollback on handler failure. |
 | `MODEL_PATH` | `models/saved_models` | Operator-supplied artifacts directory. Legacy Keras/`joblib` loading does not yet verify artifact integrity (`#4`, `#7`). |
@@ -124,6 +123,7 @@ flowchart LR
     SH["SecurityHeadersMiddleware (outermost)"]
     TH["TrustedHostMiddleware"]
     CORS["CORSMiddleware"]
+    LIM["RequestBodyLimitMiddleware (64 KiB)"]
     R["/api/v1/health, /ready, /live, /model-status, /predict"]
     VAL["Request DTOs (extra=forbid on /predict)"]
     SVC["HeartDiseaseMLService"]
@@ -139,7 +139,7 @@ flowchart LR
 
   UI --> API_TS
   API_TS -- "GET /api/v1/health" --> SH
-  SH --> TH --> CORS --> R
+  SH --> TH --> CORS --> LIM --> R
   R -- "/health, /ready, /model-status" --> SVC
   R -- "/live (direct UTC response)" --> R
   R -- "POST /predict" --> VAL --> SVC
@@ -189,13 +189,13 @@ heart-diseases-prediction-tool/
 ├── backend/
 │   ├── app/
 │   │   ├── api/endpoints/          # health.py (/health, /ready, /live) & prediction.py
-│   │   ├── core/                   # config.py (fail-closed settings) & logging.py (JSON stdout)
+│   │   ├── core/                   # config.py (fail-closed settings), logging.py (JSON stdout), request_limits.py
 │   │   ├── models/                 # schemas.py (DTOs) & heart_disease_predictor.py (lazy ML)
 │   │   ├── services/               # ml_service.py (readiness & prediction orchestration)
 │   │   ├── utils/                  # dataset_fetch.py (stdlib SSRF/SHA-256) & data_preprocessing.py
 │   │   └── main.py                 # App factory, LIFO middleware, sanitized 422/500 handlers
 │   ├── examples/                   # Synthetic prediction-request.json schema fixture
-│   ├── tests/                      # 101 API-only contract/config/health/fetch tests + smoke_api.py
+│   ├── tests/                      # 108 API-only contract/config/health/fetch/limit tests + smoke_api.py
 │   ├── Dockerfile                  # Multi-stage non-root API-only image
 │   ├── docker-compose.yml          # API service (non-root, :ro models, cap_drop: ALL) + optional mlflow profile
 │   ├── requirements-api*.{in,txt}  # Hash-locked API-only & test environments (0 pip-audit alerts)
@@ -249,11 +249,12 @@ Open gaps not closed by PR `#30`: `#4` (legacy ML CVEs), `#6` (evaluation/`cp` r
 
 - **PowerShell `Activate.ps1` blocked:** run `.venv-api\Scripts\python.exe` directly instead of activating the venv.
 - **API returns HTTP `400 Invalid host header`:** ensure the request `Host` matches `ALLOWED_HOSTS` (defaults: `localhost`, `127.0.0.1`). Set `ALLOWED_HOSTS` explicitly as a JSON array in production.
+- **API returns HTTP `413`:** request bodies are limited to 64 KiB; a complete `/predict` payload is under 1 KiB. A `422` lists at most 20 validation errors.
 - **API returns `degraded` (`200`) / `503` on `/ready` and `/predict`:** expected in API-only mode without ML packages or valid `model_metadata.json`.
 - **`npm audit --audit-level=moderate` reports `0` vulnerabilities:** upgraded from EOL ESLint 8 / `@typescript-eslint` v6 to ESLint 10 flat config (`eslint@10.17.0`, `typescript-eslint@8.79.0`, `minimatch@11.0.31`) in PR `#30` (resolving [#23](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/23) pending merge).
 - **Legacy ML manifests (`backend/requirements.txt`, `backend/requirements-runtime.txt`):** unpinned/vulnerable packages **not** installed by API-only startup or CI. Canonical scan counts live in [docs/engineering-evidence.md](docs/engineering-evidence.md#legacy-ml-dependency-scans) (`#4`).
 - **Notebook unexecuted (`null` outputs) & `cp` reversal caveat:** held-out evaluation and calibration remain open (`#6`, `#7`). `major_vessels_colored` accepts `0`–`3` matching observed UCI Cleveland data; nominal `cp` labels in `ml_service.py` are unchanged pending owner review of preprint [`arXiv:2611.33248`](https://arxiv.org/abs/2611.33248) (Nov 2026).
-- **Non-clinical outputs:** `lifestyle_recommendations` and `medical_recommendations` return `[]`; `explain_prediction` is ignored unless the loaded predictor has an initialized explainer.
+- **Non-clinical outputs:** `lifestyle_recommendations` and `medical_recommendations` return `[]`; `explain_prediction` is accepted for compatibility but has no effect.
 - **Docker runtime unverified locally (`#9`) & partial security posture:** no Docker daemon was available locally. No claim is made that the repository is secure, vulnerability-free, compliant, production-ready, or clinically validated.
 
 </details>

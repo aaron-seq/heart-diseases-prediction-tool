@@ -38,7 +38,11 @@ targeting `main`.
   500s), generic 500 with UTC ISO timestamp + headers, UTC ISO timestamps on
   `/api/v1/{health,ready,live}`, `extra="forbid"` request DTOs, `ca: 0–3`,
   `allow_inf_nan=False`, empty `[]` non-clinical recommendation arrays, and
-  explicit `explain_prediction` default `False` disclosure.
+  `explain_prediction` default changed from `True` to `False` and documented as
+  having no effect.
+- **Request limits (PR `#30`):** request bodies over 64 KiB return HTTP 413, and
+  a 422 response lists at most 20 validation errors
+  (`backend/app/core/request_limits.py`, `backend/tests/test_request_limits.py`).
 - **Frontend hardening & cleanup (PR `#30`):** explicit `'degraded'` UI state,
   runtime response-shape guard, `<p role="note">` non-clinical disclaimer,
   `normalizeAPIBaseURL`, `formatErrorDetail`, `sourcemap: false`,
@@ -74,6 +78,9 @@ targeting `main`.
   `minimatch@9.0.7` overrides (`-76` total audited npm packages vs `276`
   baseline, `-10.16 MB / 9.69 MiB` `node_modules` from Tailwind drop,
   `-4.74 kB` built CSS), 6 unused UI prop types, and 4 unused `api.ts` methods.
+- **Model retraining over HTTP (PR `#30`):** removed the
+  `/api/v1/retrain-model` route and its unused `api.ts` client method. Training
+  is an offline step; the API only loads operator-supplied artifacts at startup.
 - **Dead backend/CI items (PR `#30`):** removed unused
   `data_preprocessing.py` `get_feature_importance_mapping()`, unused
   `./mlruns` bind mount from the `heart-disease-api` service in

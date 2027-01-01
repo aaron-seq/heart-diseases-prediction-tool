@@ -161,8 +161,8 @@ class PredictionRequest(BaseModel):
     explain_prediction: bool = Field(
         default=False,
         description=(
-            "Requested explanation flag (currently ignored by POST /api/v1/predict "
-            "unless the loaded predictor has an initialized explainer)."
+            "Accepted for compatibility but has no effect on POST /api/v1/predict; "
+            "it does not turn explanations on or off."
         ),
     )
 
