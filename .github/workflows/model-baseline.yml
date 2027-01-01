@@ -1,44 +1,18 @@
 name: Model baseline
 
-# Trains the small scikit-learn model on the public UCI file, then serves it.
-# It runs only when the model code changes, because it depends on UCI's website.
+# Temporary on this branch: read UCI's raw hospital files once for issue #6.
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/model-baseline.yml'
-      - 'backend/app/**'
-      - 'backend/scripts/**'
-      - 'backend/examples/**'
-      - 'backend/tests/**'
-      - 'backend/requirements-api*'
-      - 'backend/requirements-ml*'
-  pull_request:
-    paths:
-      - '.github/workflows/model-baseline.yml'
-      - 'backend/app/**'
-      - 'backend/scripts/**'
-      - 'backend/examples/**'
-      - 'backend/tests/**'
-      - 'backend/requirements-api*'
-      - 'backend/requirements-ml*'
   workflow_dispatch:
+  pull_request:
 
 permissions:
   contents: read
 
-concurrency:
-  group: "${{ github.workflow }}-${{ github.ref }}"
-  cancel-in-progress: true
-
 jobs:
-  train-and-serve:
-    name: Train and serve (${{ matrix.python-version }})
+  check:
+    name: Chest pain code check
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      matrix:
-        python-version: ['3.11', '3.13']
+    timeout-minutes: 5
     defaults:
       run:
         shell: bash
@@ -49,30 +23,27 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: ${{ matrix.python-version }}
-          cache: pip
-          cache-dependency-path: |
-            backend/requirements-api-test.txt
-            backend/requirements-ml.txt
-      - name: Install locked API and model dependencies
-        run: |
-          python -m pip install --require-hashes -r requirements-api-test.txt -r requirements-ml.txt
-          python -m pip check
-          python -c "import sklearn, skops"
-      - name: Test the pipeline on made-up data
-        run: python -m pytest tests -q
-      - name: Train on the UCI Cleveland dataset
-        run: |
-          python -m scripts.train_baseline --output "$RUNNER_TEMP/model" | tee "$RUNNER_TEMP/metrics.json"
-          { echo '```json'; cat "$RUNNER_TEMP/metrics.json"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - name: Serve the trained model and ask for one prediction
-        env:
-          MODEL_PATH: ${{ runner.temp }}/model
-        run: |
-          python -m uvicorn app.main:app --port 8000 &
-          server=$!
-          trap 'kill $server' EXIT
-          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-all-errors \
-            http://127.0.0.1:8000/api/v1/ready
-          curl --fail --silent --show-error -H 'Content-Type: application/json' \
-            --data @examples/prediction-request.json http://127.0.0.1:8000/api/v1/predict
+          python-version: '3.13'
+      - run: |
+          base=https://archive.ics.uci.edu/ml/machine-learning-databases/heart-disease
+          for f in hungarian.data switzerland.data long-beach-va.data heart-disease.names; do
+            curl --fail --silent --show-error --proto '=https' --max-filesize 1000000 -o "$f" "$base/$f"
+            s=$(sha256sum "$f" | cut -d' ' -f1); echo "HASH $f $s $(wc -c < "$f")"
+          done
+          grep -n -i -A8 'painloc\|9 cp\|(cp)' heart-disease.names | head -60
+          python - <<'PY'
+          import re
+          from collections import Counter
+          import importlib.util
+          p='scripts/check_chest_pain_codes.py'
+          src=open(p).read()
+          spec=importlib.util.spec_from_file_location('c',p); m=importlib.util.module_from_spec(spec)
+          import sys; sys.path.insert(0,'.')
+          spec.loader.exec_module(m)
+          tot=Counter()
+          for f in m.RAW_FILES:
+              b=open(f,'rb').read(); c=m.count_symptoms(b); tot+=c; m.print_table(f,c)
+              recs=b.decode('latin-1').split('name'); print('records',len(recs)-1,'used',sum(c.values()), 'lengths',Counter(len(r.split())+1 for r in recs[:-1]))
+              codes=Counter(r.split()[8] for r in recs[:-1] if len(r.split())>8); print('codes',codes)
+          m.print_table('all three',tot)
+          PY
