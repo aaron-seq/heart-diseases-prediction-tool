@@ -135,7 +135,7 @@ passed **10/10** independent probes.
 
 ### Deliberately untested / out-of-scope areas
 
-- Real trained-model loading, Keras training, neural inference, calibration, and SHAP explanation execution (`#4`, `#6`, `#7`, `#28`).
+- Real trained-model loading, Keras training, neural inference, calibration, and SHAP explanation execution (`#4`, `#6`, `#7`, `#28`). The small model added later is covered [below](#small-scikit-learn-baseline-28-2027-01-02).
 - Full execution of `Enhanced2025_Heart_Disease_Prediction.ipynb` (outputs intentionally `null`).
 - Docker image build, non-root execution, Compose startup, and container `HEALTHCHECK` (`#9`).
 - Deployed TLS, live CORS (WSTG CLIENT-07), CSP headers, Render/Vercel runtime behavior, load/latency scaling, and recovery drills.
@@ -174,3 +174,15 @@ Integrated cleanly onto PR `#30` (`08b4d30` → `466d355` combining `956cef0` CI
 
 - **Change:** 64 KiB request-body limit returning HTTP 413 (declared and chunked bodies), at most 20 errors per 422, model training kept offline (no HTTP route), and corrected host-settings and `explain_prediction` wording.
 - **Red/Green:** with the limits not yet wired in, 4 of the 7 tests in `test_request_limits.py` failed (size limit for declared and chunked bodies, error count, and POST routes); all 7 pass once they are.
+
+## Small scikit-learn baseline (`#28`, 2027-01-02)
+
+- **Tests (Linux, Python 3.11 and 3.13):** 129 passed with `requirements-ml.txt` installed; 108 passed and 1 module skipped without it, plus the API-only Uvicorn smoke check. The 21 model tests train on made-up rows.
+- **Scores on UCI Cleveland ([CI run](https://github.com/aaron-seq/heart-diseases-prediction-tool/actions/runs/53205611222), same on 3.11 and 3.13):** 5-fold cross-validation repeated 10 times gave ROC-AUC `0.9145 ± 0.0325`, PR-AUC `0.9126 ± 0.0335`, Brier `0.1152 ± 0.0240`, log loss `0.3726 ± 0.0671`, and accuracy `0.8531 ± 0.0463`. These equal the December trial's scores. The saved model got 54 of 61 held-out records right.
+- **Across Python versions:** a model trained on 3.11 loaded and answered on 3.13, with the same scikit-learn version.
+- **Dependency audit:** `pip-audit` found no known vulnerabilities in `requirements-ml.txt` (11 packages).
+- **Lock:** built on Python 3.11 with `pip-tools` 7.5.2, from `backend/`:
+
+```sh
+python -m piptools compile --generate-hashes --strip-extras --no-header --no-emit-index-url --no-emit-trusted-host --pip-args=--only-binary=:all: --output-file requirements-ml.txt requirements-ml.in
+```

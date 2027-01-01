@@ -1,0 +1,78 @@
+name: Model baseline
+
+# Trains the small scikit-learn model on the public UCI file, then serves it.
+# It runs only when the model code changes, because it depends on UCI's website.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/model-baseline.yml'
+      - 'backend/app/**'
+      - 'backend/scripts/**'
+      - 'backend/examples/**'
+      - 'backend/tests/**'
+      - 'backend/requirements-api*'
+      - 'backend/requirements-ml*'
+  pull_request:
+    paths:
+      - '.github/workflows/model-baseline.yml'
+      - 'backend/app/**'
+      - 'backend/scripts/**'
+      - 'backend/examples/**'
+      - 'backend/tests/**'
+      - 'backend/requirements-api*'
+      - 'backend/requirements-ml*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: true
+
+jobs:
+  train-and-serve:
+    name: Train and serve (${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        python-version: ['3.11', '3.13']
+    defaults:
+      run:
+        shell: bash
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements-api-test.txt
+            backend/requirements-ml.txt
+      - name: Install locked API and model dependencies
+        run: |
+          python -m pip install --require-hashes -r requirements-api-test.txt -r requirements-ml.txt
+          python -m pip check
+          python -c "import sklearn, skops"
+      - name: Test the pipeline on made-up data
+        run: python -m pytest tests -q
+      - name: Train on the UCI Cleveland dataset
+        run: |
+          python -m scripts.train_baseline --output "$RUNNER_TEMP/model" | tee "$RUNNER_TEMP/metrics.json"
+          { echo '```json'; cat "$RUNNER_TEMP/metrics.json"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Serve the trained model and ask for one prediction
+        env:
+          MODEL_PATH: ${{ runner.temp }}/model
+        run: |
+          python -m uvicorn app.main:app --port 8000 &
+          server=$!
+          trap 'kill $server' EXIT
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-all-errors \
+            http://127.0.0.1:8000/api/v1/ready
+          curl --fail --silent --show-error -H 'Content-Type: application/json' \
+            --data @examples/prediction-request.json http://127.0.0.1:8000/api/v1/predict

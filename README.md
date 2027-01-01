@@ -22,6 +22,7 @@
 ## What works today
 
 - **Offline-capable FastAPI contract service (`backend/`):** hash-locked API-only startup with zero ML packages required, fail-closed `ALLOWED_HOSTS` / `ALLOWED_ORIGINS`, baseline security headers on `200`/`400`/`422`/`500` responses, sanitized `422` validation (no payload echo), stdout-default structured JSON logging, UTC ISO timestamps, strict Pydantic v2 DTOs (`extra="forbid"`, `ca: 0–3`), and explicit `degraded` / HTTP `503` readiness when no model artifact is mounted.
+- **Small research model (`backend/scripts/train_baseline.py`):** one offline command trains a scikit-learn logistic regression on the public UCI Cleveland data and saves it for the API. CI trains it, serves it, and reports its scores whenever the backend changes. No trained model is committed.
 - **Minimal React health-probe UI (`frontend/`):** checks `/api/v1/health` (same-origin `/api` proxy or configured `VITE_API_BASE_URL`), renders `ok` / `degraded` / `error` states (checks `data.status` is `'healthy'` or `'degraded'`) with a non-clinical disclaimer, without Tailwind or unused CSS. The UI does **not** submit patient predictions (`#29` is deferred).
 - **Exploratory notebook (`Enhanced2025_Heart_Disease_Prediction.ipynb`):** cleared outputs (`null`), HTTPS-only UCI Cleveland fetch (`DOI: 10.24432/C52P4X`, CC BY 4.0) with redirect guard, 1 MiB cap, and `hmac.compare_digest` SHA-256 verification, split-first preprocessing, seeded SHAP sampling with runtime warning (`#10`), continuous-probability ROC-AUC, and aligned widget bounds.
 
@@ -29,7 +30,7 @@
 
 ## Quick Start
 
-Goal: run the API-only FastAPI backend and React health-probe UI locally with zero ML dependencies or model files.
+Goal: run the FastAPI backend and React health-probe UI locally. Steps 1 to 3 need no ML packages or model files; step 4 adds a small model.
 
 **Prerequisites:** Python `3.11` or `3.13`, Node.js `22` or `24`, npm.
 
@@ -57,6 +58,18 @@ npm run dev
 ### 3. Open and verify
 
 Open `http://localhost:5173` and click **Ping API** (dev server proxies `/api` to `http://localhost:8000`). Browse the live OpenAPI schema at `http://localhost:8000/docs`.
+
+### 4. Optional: train the research model
+
+Stop the backend, then from `backend/` in the same virtual environment:
+
+```sh
+python -m pip install --require-hashes -r requirements-api.txt -r requirements-ml.txt
+python -m scripts.train_baseline
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Training downloads about 18 KB from UCI, takes a few seconds, and prints its scores. `/api/v1/ready` then returns `200`, and `/api/v1/predict` accepts [`examples/prediction-request.json`](backend/examples/prediction-request.json). The scores come from 303 patient records from the 1980s, so they say nothing about how well it would work for anyone today. The dataset's chest pain codes may also be labeled in reverse, which would change what `chest_pain_type` means here ([#6](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/6)).
 
 Without ML packages or model artifacts, `/api/v1/health` returns HTTP `200` with `status: "degraded"` (startup never trains a model or downloads data), while `/api/v1/ready` and valid `/api/v1/predict` calls return HTTP `503`. Representative response shape:
 
@@ -89,7 +102,7 @@ Defaults live in [`backend/app/core/config.py`](backend/app/core/config.py) and 
 | `ALLOWED_HOSTS` | `["localhost","127.0.0.1"]` | Non-empty JSON array of bare hostnames or IPs; strips whitespace; rejects empty lists, any `*` (incl. partial wildcards), schemes, paths, backslashes, userinfo, query/fragment, whitespace, and non-IP ports. If unset, the API starts and answers only these local hosts. |
 | `ENABLE_CREDENTIALS` | `false` | CORS credentials disabled by default. |
 | `LOG_FILE` | unset (`None`) | Structured JSON emits to stdout only (`diagnose=False`, `backtrace=False`; two pre-lifespan init lines emit plain text to stderr). Set a path to add rotated disk logging with rollback on handler failure. |
-| `MODEL_PATH` | `models/saved_models` | Operator-supplied artifacts directory. Legacy Keras/`joblib` loading does not yet verify artifact integrity (`#4`, `#7`). |
+| `MODEL_PATH` | `models/saved_models` | Folder with the files that `scripts.train_baseline` writes. The API loads them only if the feature list, preprocessing version, scikit-learn version, and SHA-256 in `model_metadata.json` match. |
 | `VITE_API_BASE_URL` | empty (same-origin `/api`) | Build-time public frontend origin; `normalizeAPIBaseURL` permits HTTP only on loopback hosts and requires HTTPS elsewhere. |
 
 </details>
@@ -130,7 +143,7 @@ flowchart LR
     LOG["Loguru JSON (stdout default)"]
   end
   subgraph Disk["Operator Filesystem (optional)"]
-    MOD["Model + model_metadata.json (:ro)"]
+    MOD["heart_disease_baseline.skops + model_metadata.json (:ro)"]
   end
   subgraph Offline["Offline Research"]
     NB["Notebook (unexecuted, cleared outputs)"]
@@ -183,22 +196,24 @@ sequenceDiagram
 heart-diseases-prediction-tool/
 ├── .github/
 │   ├── ISSUE_TEMPLATE/             # YAML bug & feature forms + config.yml
-│   ├── workflows/                  # api-startup.yml (active) & ci.yml (main push + PRs; manual legacy ML)
+│   ├── workflows/                  # api-startup.yml, model-baseline.yml (backend changes) & ci.yml (manual legacy ML)
 │   ├── PULL_REQUEST_TEMPLATE.md
 │   └── dependabot.yml              # Monthly updates, at most 2 open PRs per area; legacy ML files excluded
 ├── backend/
 │   ├── app/
 │   │   ├── api/endpoints/          # health.py (/health, /ready, /live) & prediction.py
 │   │   ├── core/                   # config.py (fail-closed settings), logging.py (JSON stdout), request_limits.py
-│   │   ├── models/                 # schemas.py (DTOs) & heart_disease_predictor.py (lazy ML)
+│   │   ├── models/                 # schemas.py (DTOs) & logistic_baseline.py (lazy scikit-learn)
 │   │   ├── services/               # ml_service.py (readiness & prediction orchestration)
-│   │   ├── utils/                  # dataset_fetch.py (stdlib SSRF/SHA-256) & data_preprocessing.py
+│   │   ├── utils/                  # dataset_fetch.py (stdlib SSRF/SHA-256)
 │   │   └── main.py                 # App factory, LIFO middleware, sanitized 422/500 handlers
 │   ├── examples/                   # Synthetic prediction-request.json schema fixture
-│   ├── tests/                      # 108 API-only contract/config/health/fetch/limit tests + smoke_api.py
+│   ├── scripts/                    # train_baseline.py (offline training, never run by the API)
+│   ├── tests/                      # 108 API-only tests, 21 model pipeline tests + smoke_api.py
 │   ├── Dockerfile                  # Multi-stage non-root API-only image
 │   ├── docker-compose.yml          # API service (non-root, :ro models, cap_drop: ALL) + optional mlflow profile
 │   ├── requirements-api*.{in,txt}  # Hash-locked API-only & test environments (0 pip-audit alerts)
+│   ├── requirements-ml.{in,txt}    # Hash-locked scikit-learn add-on for training and serving
 │   └── requirements*.txt           # Legacy unhashed ML manifests (known CVEs; tracked in #4)
 ├── frontend/
 │   ├── src/
@@ -232,7 +247,7 @@ Snapshot as of `2026-12-24` (full citations in [docs/product/LANDSCAPE.md](docs/
 | Clinical validation / population cohort | **No** (1988 UCI, `n=303`) | No | No (297 rows) | Yes (6.6M adults) |
 | Authoritative code license | Apache-2.0 | MIT | MIT | Published equations |
 | Hash-locked API-only deps + CI | **Yes** (`requirements-api*.txt`) | Not audited | Not audited | N/A |
-| Reproducible trained model in CI | **No** (`#4`, `#6`, `#7`, `#28`) | Self-reported ~88.5% (unreproduced) | Reported (unreproduced) | Published coefficients |
+| Reproducible trained model in CI | **Yes** (`model-baseline.yml`, UCI `n=303` only) | Self-reported ~88.5% (unreproduced) | Reported (unreproduced) | Published coefficients |
 | Live web prediction UI | **No** (health probe only; `#29` Later) | Streamlit | React | External calculators |
 | Non-clinical framing & empty advice `[]` | **Yes** | Not audited | Verbatim disclaimer | Clinical guidance |
 
@@ -250,7 +265,7 @@ Open gaps not closed by PR `#30`: `#4` (legacy ML CVEs), `#6` (evaluation/`cp` r
 - **PowerShell `Activate.ps1` blocked:** run `.venv-api\Scripts\python.exe` directly instead of activating the venv.
 - **API returns HTTP `400 Invalid host header`:** ensure the request `Host` matches `ALLOWED_HOSTS` (defaults: `localhost`, `127.0.0.1`). Set `ALLOWED_HOSTS` explicitly as a JSON array in production.
 - **API returns HTTP `413`:** request bodies are limited to 64 KiB; a complete `/predict` payload is under 1 KiB. A `422` lists at most 20 validation errors.
-- **API returns `degraded` (`200`) / `503` on `/ready` and `/predict`:** expected in API-only mode without ML packages or valid `model_metadata.json`.
+- **API returns `degraded` (`200`) / `503` on `/ready` and `/predict`:** expected in API-only mode. Follow step 4 of the Quick Start to train a model. If you did, the log names what did not match; train again after any scikit-learn update.
 - **`npm audit --audit-level=moderate` reports `0` vulnerabilities:** upgraded from EOL ESLint 8 / `@typescript-eslint` v6 to ESLint 10 flat config (`eslint@10.17.0`, `typescript-eslint@8.79.0`, `minimatch@11.0.31`) in PR `#30` ([#23](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/23)).
 - **Legacy ML manifests (`backend/requirements.txt`, `backend/requirements-runtime.txt`):** unpinned/vulnerable packages **not** installed by API-only startup or CI. Canonical scan counts live in [docs/engineering-evidence.md](docs/engineering-evidence.md#legacy-ml-dependency-scans) (`#4`).
 - **Notebook unexecuted (`null` outputs) & `cp` reversal caveat:** held-out evaluation and calibration remain open (`#6`, `#7`). `major_vessels_colored` accepts `0`–`3` matching observed UCI Cleveland data; nominal `cp` labels in `ml_service.py` are unchanged pending owner review of preprint [`arXiv:2611.33248`](https://arxiv.org/abs/2611.33248) (Nov 2026).
@@ -263,7 +278,8 @@ Open gaps not closed by PR `#30`: `#4` (legacy ML CVEs), `#6` (evaluation/`cp` r
 <summary><strong>Roadmap &amp; open work</strong></summary>
 
 - **Done (merged 2027-01-01):** [PR #24](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/24) (M1 frontend, `#5`), [PR #25](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/25) (M2 API startup, `#12`), and [PR #30](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/30) (M3 hardening, cleanup, OSS readiness).
-- **Next:** [#28](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/28) (`scikit-learn` + `skops==0.16.0` baseline spike completed — conditional **Go** on `LogisticRegression`), [#4](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/4) (legacy ML CVEs), [#6](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/6) (evaluation & `cp` review), [#7](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/7) (real-model contract), [#9](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/9) (Docker runtime).
+- **Done (2027-01-02):** [#28](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/28) (small scikit-learn model, trained and served in CI).
+- **Next:** [#4](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/4) (legacy ML CVEs), [#6](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/6) (evaluation & `cp` review), [#7](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/7) (real-model contract), [#9](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/9) (Docker runtime).
 - **Later:** [#29](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/29) (synthetic-example research prediction form UI — gated on verified model contract and owner approval).
 
 </details>

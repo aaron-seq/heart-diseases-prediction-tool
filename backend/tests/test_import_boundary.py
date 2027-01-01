@@ -12,7 +12,7 @@ def test_app_import_does_not_require_ml_packages(tmp_path):
 import importlib.abc
 import sys
 
-blocked = {"numpy", "pandas", "tensorflow", "sklearn", "shap", "mlflow", "joblib"}
+blocked = {"numpy", "scipy", "sklearn", "skops", "joblib", "pandas", "tensorflow"}
 class RejectML(importlib.abc.MetaPathFinder):
     def find_spec(self, fullname, path=None, target=None):
         if fullname.split(".")[0] in blocked:

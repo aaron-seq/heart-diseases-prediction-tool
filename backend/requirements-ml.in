@@ -1,0 +1,8 @@
+# Add-on for training and serving the scikit-learn baseline. Install it together with
+# requirements-api.txt or requirements-api-test.txt, never on its own.
+-c requirements-api.txt
+-c requirements-api-test.txt
+# One version for every supported Python: a saved model loads only on the
+# scikit-learn version that wrote it.
+scikit-learn==1.9.1
+skops==0.16.0

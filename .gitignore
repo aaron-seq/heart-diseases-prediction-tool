@@ -29,7 +29,7 @@ test-results/
 *.tsbuildinfo
 
 # Local model artifacts, datasets, and potentially sensitive logs
-models/saved_models/
+**/models/saved_models/
 /data/
 *.h5
 *.keras

@@ -2,8 +2,9 @@
 
 Date: 2026-12-24 (Asia/Kolkata). Tribunal records below synthesize delegated
 agent perspectives (advocate, skeptic, verifier) and repository evidence.
-**Agent review is not independent human approval.** Only `#22` records an
-explicit human repository-owner decision. Technical one-way-door records are in
+**Agent review is not independent human approval.** Only the entries under
+[Human owner decisions](#human-owner-decisions) record explicit decisions by the
+repository owner. Technical one-way-door records are in
 [ADR 0001](../adr/0001-m3-security-and-contract-hardening.md).
 
 ## Feature Tribunal records
@@ -11,7 +12,7 @@ explicit human repository-owner decision. Technical one-way-door records are in
 ### `FEAT-001`: Interactive synthetic-example research prediction form UI
 
 - **Decision:** **Later** — tracked in [#29](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/29).
-- **Rationale:** Backend has no verified ML artifact (`#4`, `#7`), evaluation (`#6`), or code license (`#22`). Building a prediction form now would either mock predictions or expose non-functional 503 workflows.
+- **Rationale (as of 2026-12-24):** Backend has no verified ML artifact (`#4`, `#7`), evaluation (`#6`), or code license (`#22`). Building a prediction form now would either mock predictions or expose non-functional 503 workflows.
 - **Revisit gate:** Verified backend/model contract (`#28` or `#4`/`#7`), explicit non-clinical UX review, and owner go-ahead.
 
 ### `FEAT-002`: Honest non-clinical API outputs
@@ -38,7 +39,7 @@ explicit human repository-owner decision. Technical one-way-door records are in
 ### `FEAT-006`: Explicit categorical preprocessing and notebook integrity
 
 - **Decision:** **Build now** (implemented in `9c499bb` backend + `ddb705e` notebook, `#6` / `#26`).
-- **Scope:** Explicit `NUMERIC_FEATURES` / `CATEGORICAL_FEATURES` and `PREPROCESSING_VERSION = "2.0.0-explicit-categorical"` plus `NaN` target `ValueError` in [`data_preprocessing.py:33-35,119-176`](../../backend/app/utils/data_preprocessing.py#L33); stdlib-only allowlisted HTTPS + 64-char hex SHA-256 verification in [`dataset_fetch.py`](../../backend/app/utils/dataset_fetch.py); HTTPS-only fetch (HTTPS-only redirects, 1 MiB cap, `hmac.compare_digest` SHA-256 verification), seeded SHAP sampling + warning cell, continuous-probability ROC-AUC, fixed RNG seeds, `numeric_only=True` heatmap, and CC BY 4.0 / Kaggle / `cp` caveats in [`Enhanced2025_Heart_Disease_Prediction.ipynb`](../../Enhanced2025_Heart_Disease_Prediction.ipynb) (lines `81-107`).
+- **Scope:** Explicit `NUMERIC_FEATURES` / `CATEGORICAL_FEATURES` and `PREPROCESSING_VERSION = "2.0.0-explicit-categorical"` plus `NaN` target `ValueError` in `data_preprocessing.py:33-35,119-176`; stdlib-only allowlisted HTTPS + 64-char hex SHA-256 verification in [`dataset_fetch.py`](../../backend/app/utils/dataset_fetch.py); HTTPS-only fetch (HTTPS-only redirects, 1 MiB cap, `hmac.compare_digest` SHA-256 verification), seeded SHAP sampling + warning cell, continuous-probability ROC-AUC, fixed RNG seeds, `numeric_only=True` heatmap, and CC BY 4.0 / Kaggle / `cp` caveats in [`Enhanced2025_Heart_Disease_Prediction.ipynb`](../../Enhanced2025_Heart_Disease_Prediction.ipynb) (lines `81-107`).
 
 ## Human owner decisions
 
@@ -46,6 +47,8 @@ explicit human repository-owner decision. Technical one-way-door records are in
 | --- | --- | --- | --- |
 | `#22` — Licensing & redistribution | 2026-11-04 | Explicitly keep repository code licensing **unresolved** pending redistribution evidence. No license file added; no grant or consent inferred. | Owner decision recorded in [issue #22](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/22) |
 | `#22` — Licensing & redistribution | 2027-01-02 | License the repository under **Apache-2.0**, replacing the 2026-11-04 decision. Packt (MIT) and UCI (CC BY 4.0) are credited in [`NOTICE`](../../NOTICE). | Owner decision, recorded in the pull request that adds [`LICENSE`](../../LICENSE) |
+
+| `#28` — Small model | 2027-01-02 | **Build** the scikit-learn logistic regression baseline and give up the planned backend neural network with its SHAP explanations. | Owner decision, recorded in the pull request that adds `backend/app/models/logistic_baseline.py` |
 
 ## Deferred decisions
 
