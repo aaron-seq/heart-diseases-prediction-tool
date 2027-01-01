@@ -35,6 +35,13 @@ Changes below were merged into `main` on 2027-01-01 in PRs `#24`, `#25`, and
   health / HTTP 503 readiness, `backend/tests/smoke_api.py`, and
   `.github/workflows/api-startup.yml` (Linux Python 3.11/3.13).
 
+### Removed
+- **Old ML files (`#4`):** `backend/requirements.txt`,
+  `backend/requirements-runtime.txt`, the manual legacy CI job, the `mlflow`
+  Compose profile, and the `DATA_URL` and `MLFLOW_*` settings. If your
+  `backend/.env` still has those settings, delete the lines, or the API won't
+  start.
+
 ### Changed
 - **API & contract hardening (PR `#30`, Milestone 3):** fail-closed
   `ALLOWED_HOSTS` / `ALLOWED_ORIGINS` / `ENABLE_CREDENTIALS=false` /

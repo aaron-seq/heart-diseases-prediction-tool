@@ -29,7 +29,7 @@ production readiness.
 | Clinical validation / population cohort | **No** (1988 UCI, `n=303`) | No | No (297 rows) | Yes (6.6M adults; see erratum) |
 | Authoritative code license | Apache-2.0 | MIT | MIT | Guideline / published equations |
 | Locked API-only dependencies + CI | **Yes** (`requirements-api*.txt`) | Unknown / not audited here | Unknown / not audited here | N/A |
-| Reproducible trained model in CI | **No** (`#4`, `#6`, `#7`, `#28`) | Self-reported ~88.5% (unreproduced) | Reported on 297 rows (unreproduced) | Published coefficients |
+| Reproducible trained model in CI | **Yes** (`model-baseline.yml`, UCI `n=303` only) | Self-reported ~88.5% (unreproduced) | Reported on 297 rows (unreproduced) | Published coefficients |
 | Live web prediction UI | **No** (health probe only; `#29` Later) | Streamlit | React | External calculators |
 | Non-clinical framing & empty advice `[]` | **Yes** (M3) | Not audited here | Verbatim disclaimer | Clinical guidance |
 | Explainability working end-to-end | **No** (`explain_prediction` disclosed as having no effect) | SHAP included | XAI framing | Published equation terms |

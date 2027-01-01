@@ -41,7 +41,6 @@ def test_env_example_loads_cleanly_in_settings(tmp_path, monkeypatch):
     assert settings.log_file is None
     assert settings.secret_key == ""
     assert "non-clinical" in settings.api_description.lower()
-    assert settings.data_url.startswith("https://")
     assert settings.database_url == "sqlite:///./app.db"
 
 

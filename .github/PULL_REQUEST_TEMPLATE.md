@@ -13,7 +13,7 @@
 
 ## Verification
 
-<!-- Paste exact commands run and summarize outcomes. Separate API-only checks from legacy ML/Docker gaps and list any checks not run or still failing. -->
+<!-- Paste exact commands run and summarize outcomes. Separate API-only checks from model and Docker checks and list any checks not run or still failing. -->
 
 - Commands run:
   - ``
@@ -33,5 +33,5 @@
 - [ ] No `.env` values, secrets, model artifacts, real patient data, logs, browser traces, or build outputs committed.
 - [ ] Non-clinical / educational framing preserved where user-facing text or docs changed.
 - [ ] Regression tests and affected docs updated with code changes (where applicable).
-- [ ] API-only lockfiles remain separate from legacy ML manifests (`#4`).
+- [ ] API-only lockfiles stay free of the model packages in `requirements-ml.txt`.
 - [ ] Agent review is **not** independent human approval; do not merge, release, or deploy without explicit maintainer authorization.

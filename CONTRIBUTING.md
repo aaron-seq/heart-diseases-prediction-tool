@@ -5,11 +5,12 @@ contributions—reproducing setup steps, reporting documentation mismatches, or
 triaging open issues—are as useful as code PRs.
 
 Before opening an issue or PR, read [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
-and [SECURITY.md](SECURITY.md). Link a focused GitHub issue (`#4`, `#6`, `#7`,
-`#28`, etc.), use a dedicated branch (`fix/<issue>-short-name` or
+and [SECURITY.md](SECURITY.md). Link a focused GitHub issue (`#6`, `#9`,
+`#10`, etc.), use a dedicated branch (`fix/<issue>-short-name` or
 `docs/<issue>-short-name`), keep unrelated worktrees/branches untouched, and
 keep code fixes, regression tests, and affected documentation in the same
-change. Keep API-only lockfiles separate from legacy ML manifests (`#4`).
+change. Keep the API-only lockfiles free of the model packages in
+`requirements-ml.txt`.
 
 ## Frontend checks
 
@@ -65,10 +66,8 @@ python -m scripts.train_baseline --output /tmp/baseline
 ```
 
 The tests train on made-up rows. Report scores only from a run on the UCI data,
-and name the run. Open work on evaluation and serving is in
-[#4](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/4),
-[#6](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/6), and
-[#7](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/7).
+and name the run. The open question about the chest pain codes is in
+[#6](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/6).
 
 Regenerate API hash locks from their `.in` files using the `pip-tools` commands
 in [docs/engineering-evidence.md](docs/engineering-evidence.md#api-startup-milestone).

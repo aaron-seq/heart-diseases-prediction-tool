@@ -79,9 +79,9 @@ not independent human approval**.
 ## Remaining delivery queue
 
 1. **`#28` (`FEAT-003`):** built after the owner's go on 2027-01-02 (`logistic_baseline.py`, `scripts/train_baseline.py`, `model-baseline.yml`).
-2. **`#4`:** retire the legacy ML manifests (`requirements-runtime.txt`, `requirements.txt`) and the manual CI job. The backend no longer uses them.
+2. **`#4`:** legacy ML manifests and the manual CI job removed on 2027-01-02.
 3. **`#6`:** execute locked evaluation notebook with variance/calibration and explicit owner decision on `cp` mapping (`arXiv:2611.33248`).
-4. **`#7`:** covered for the baseline by `test_logistic_baseline.py` and `model-baseline.yml`; check the remaining criteria and close.
+4. **`#7`:** closed on 2027-01-02.
 5. **`#9`:** Docker image build, non-root runtime, and `HEALTHCHECK` verification in an environment with a Docker daemon.
 6. **`#22`:** Apache-2.0 chosen and added; the owner closes the issue.
 7. **`#29` (`FEAT-001`, Later):** consider synthetic-example prediction form UI only after verified model/API contract and owner approval.

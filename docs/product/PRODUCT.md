@@ -14,7 +14,7 @@ Execution tracking: [Private Project #13](https://github.com/users/aaron-seq/pro
 > **Conditional target (unproven):** a reproducible, non-clinical heart-disease
 > research sandbox demonstrating explicit preprocessing, leak-free evaluation,
 > honest failure states, and non-clinical framing on UCI Cleveland (DOI
-> `10.24432/C52P4X`), **only after** `#4`, `#6`, `#7`, and `#28` produce
+> `10.24432/C52P4X`), **only after** `#6` and outside validation produce
 > verified evidence.
 
 Related context: [USERS.md](USERS.md) · [LANDSCAPE.md](LANDSCAPE.md) ·
@@ -41,7 +41,7 @@ Related context: [USERS.md](USERS.md) · [LANDSCAPE.md](LANDSCAPE.md) ·
 | NFR-002 | Documentation distinguishes tested prototype behavior from unverified ML quality, security, licensing, and clinical claims; zero hype or restricted details | Docs updated 2026-12-31; Apache-2.0 license added 2027-01-02 | `#5`, `#22`, `#26` |
 | NFR-003 | API-only hash-locked install (`requirements-api*.txt`), `pip check`, Ruff `E9,F`, Black on `tests/`, `pip-audit`, and real loopback Uvicorn smoke | Verified on Python 3.11.9/Windows (CI matrix Python 3.11/3.13); 0 alerts on API-only locks | `#12`, `#26` |
 | NFR-004 | Fail-closed config (`ALLOWED_HOSTS`, `ALLOWED_ORIGINS`, `ENABLE_CREDENTIALS=false`, stdout-default JSON logs with rollback), sanitized 422/500 handlers with baseline security headers, error-type logging (`prediction.py:101`), and non-root container / `sync: false` Render / PR-gated CI templates | Implemented in PR `#30` (`config.py`, `logging.py`, `main.py`, `prediction.py`, `dataset_fetch.py`, `Dockerfile`, `docker-compose.yml`, `render.yaml`, `ci.yml`); Docker runtime unverified locally (`#9`) | `#9`, `#10`, `#15`, `#18`, `#27` |
-| NFR-005 | Legacy ML dependency manifests reconciled or retired before enabling automatic ML tests or unskipping them in Trivy | Open; CVE counts retained in [engineering-evidence.md](../engineering-evidence.md#legacy-ml-dependency-scans) | `#4`, `#27` |
+| NFR-005 | Legacy ML dependency manifests reconciled or retired before enabling automatic ML tests or unskipping them in Trivy | Retired on 2027-01-02; earlier CVE counts retained in [engineering-evidence.md](../engineering-evidence.md#legacy-ml-dependency-scans) | `#4`, `#27` |
 
 ## Guiding principles
 
@@ -64,7 +64,7 @@ Related context: [USERS.md](USERS.md) · [LANDSCAPE.md](LANDSCAPE.md) ·
 | --- | --- | --- |
 | **Done (merged 2027-01-01)** | M1 frontend probe (`8ab0e12`, PR #24) and M2 offline API startup (`1a37691`, PR #25) | Milestones 1–2 (`#5`, `#12`) |
 | **Done (M3, merged 2027-01-01)** | Security, config, contract, notebook, container, CI (`main` pushes + all PRs), community health files, dead-code/Tailwind cleanup, ESLint 10 (`#23`), and README overhaul in [PR #30](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/30) | Closed: `#1, #8, #15, #23, #26, #27`. Still open: `#9, #10, #18` ([Milestone 3](https://github.com/aaron-seq/heart-diseases-prediction-tool/milestone/3)) |
-| **Next** | Spike leak-free `scikit-learn` + `skops` baseline (`FEAT-003`); resolve ML dependency stack (`#4`), real-model API contract (`#7`), Docker runtime (`#9`), and held-out evaluation (`#6`) | `#4, #6, #7, #9, #28` |
+| **Next** | Settle the chest pain codes (`#6`), run the notebook (`#10`), and check the Docker runtime (`#9`) | `#6, #9, #10` |
 | **Later** | Consider interactive synthetic-example research prediction form UI (`FEAT-001`) only after verified model/API contracts and explicit owner sign-off | `#29` |
 
 No due dates, staffing assignments, risk acceptances, or release commitments are

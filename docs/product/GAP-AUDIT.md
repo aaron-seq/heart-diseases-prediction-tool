@@ -42,7 +42,7 @@ were checked directly against source lines and corrected:
 
 | Open issue / ID | Unresolved gap |
 | --- | --- |
-| `#4` | Legacy ML manifests carry known CVEs and unpinned `numpy`/`protobuf` ranges skipped by `--no-deps`; see [legacy ML dependency scans](../engineering-evidence.md#legacy-ml-dependency-scans). |
+| `#4` | Legacy ML manifests removed on 2027-01-02; the earlier scans are in [engineering-evidence.md](../engineering-evidence.md#legacy-ml-dependency-scans). The Docker image installs only the API packages. |
 | `#6` | Notebook remains unexecuted (cleared outputs `null`); held-out evaluation, multi-seed variance, calibration, and `ml_service.py:137-145` `cp` mapping review ([`arXiv:2611.33248`](https://arxiv.org/abs/2611.33248)) remain open. |
 | `#7` | Real-model loading, inference, and version checks are tested with the scikit-learn baseline (`test_logistic_baseline.py`). The neural network and its SHAP explainer were removed. |
 | `#9` | Docker daemon unavailable locally; container build, non-root runtime, and healthcheck execution are unverified locally. |

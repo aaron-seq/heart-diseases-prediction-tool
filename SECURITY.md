@@ -15,12 +15,6 @@ active development branch stack targeting `main`:
 | `main` and active draft PRs targeting it | Best-effort only (volunteer prototype) |
 | Older branches / forks / unmaintained tags | Not supported |
 
-Legacy ML manifests (`backend/requirements.txt`,
-`backend/requirements-runtime.txt`) contain known CVEs and are **not** used by
-API-only startup or CI; see
-[#4](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/4) and
-[docs/engineering-evidence.md](docs/engineering-evidence.md#legacy-ml-dependency-scans).
-
 ## Reporting a Vulnerability
 
 **Do not report suspected vulnerabilities, leaked secrets, or exploit details in
