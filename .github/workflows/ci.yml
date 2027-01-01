@@ -130,7 +130,7 @@ jobs:
 
       - name: Run Ruff checks
         working-directory: ./backend
-        run: python -m ruff check --select E9,F app tests
+        run: python -m ruff check --select E9,F app scripts tests
 
       # Full backend/app reformat is tracked separately; keep backend/tests strictly formatted.
       - name: Run Black formatter check on tests

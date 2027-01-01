@@ -46,15 +46,26 @@ linters):
 
 ```sh
 python -m pip install ruff==0.16.0 black==23.11.0
-python -m ruff check --select E9,F app tests
+python -m ruff check --select E9,F app scripts tests
 python -m black --check tests
 ```
 
 Application logging defaults to structured JSON on stdout (`LOG_FILE` unset);
 do not commit log files. Contract tests inject a controlled predictor into the
 real FastAPI app/lifespan, while `tests/smoke_api.py` runs real Uvicorn over
-loopback HTTP with ML packages absent. Keep those results separate from
-real-model inference and evaluation tracked in
+loopback HTTP with ML packages absent.
+
+To work on the model, also install its add-on lock. The tests in
+`tests/test_logistic_baseline.py` are skipped without it:
+
+```sh
+python -m pip install --require-hashes -r requirements-api-test.txt -r requirements-ml.txt
+python -m pytest tests -q
+python -m scripts.train_baseline --output /tmp/baseline
+```
+
+The tests train on made-up rows. Report scores only from a run on the UCI data,
+and name the run. Open work on evaluation and serving is in
 [#4](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/4),
 [#6](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/6), and
 [#7](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/7).

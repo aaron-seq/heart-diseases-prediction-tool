@@ -17,13 +17,13 @@ from ..models.schemas import (
 )
 
 if TYPE_CHECKING:
-    from ..models.heart_disease_predictor import EnhancedHeartDiseasePredictor
+    from ..models.logistic_baseline import LogisticBaselinePredictor
 
 
 class HeartDiseaseMLService:
     """Service class for heart disease ML operations."""
 
-    def __init__(self, predictor: Optional["EnhancedHeartDiseasePredictor"] = None):
+    def __init__(self, predictor: Optional["LogisticBaselinePredictor"] = None):
         """Initialize the ML service."""
         self.predictor = predictor
         self.total_predictions = 0
@@ -55,9 +55,9 @@ class HeartDiseaseMLService:
     @staticmethod
     def _create_predictor():
         # Schema and health imports must work without the optional ML stack.
-        from ..models.heart_disease_predictor import EnhancedHeartDiseasePredictor
+        from ..models.logistic_baseline import LogisticBaselinePredictor
 
-        return EnhancedHeartDiseasePredictor()
+        return LogisticBaselinePredictor()
 
     async def predict_heart_disease(
         self, patient_data: PatientHealthData

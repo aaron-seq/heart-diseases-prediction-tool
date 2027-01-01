@@ -10,6 +10,10 @@ Changes below were merged into `main` on 2027-01-01 in PRs `#24`, `#25`, and
 `#30`.
 
 ### Added
+- **Small research model (`#28`):** `backend/app/models/logistic_baseline.py`
+  (scikit-learn pipeline saved with `skops`), offline training with
+  `python -m scripts.train_baseline`, the `requirements-ml.{in,txt}` lock, and
+  `.github/workflows/model-baseline.yml`.
 - **License (`#22`):** `LICENSE` (Apache-2.0) and `NOTICE` with the Packt and UCI
   credits.
 - **OSS readiness & community files (PR `#30`):** `SECURITY.md`,

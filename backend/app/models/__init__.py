@@ -9,10 +9,10 @@ from .schemas import (
 
 
 def __getattr__(name):
-    if name == "EnhancedHeartDiseasePredictor":
-        from .heart_disease_predictor import EnhancedHeartDiseasePredictor
+    if name == "LogisticBaselinePredictor":
+        from .logistic_baseline import LogisticBaselinePredictor
 
-        return EnhancedHeartDiseasePredictor
+        return LogisticBaselinePredictor
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 __all__ = [
@@ -20,5 +20,5 @@ __all__ = [
     "HeartDiseaseRiskPrediction",
     "ModelHealthStatus",
     "PredictionRequest",
-    "EnhancedHeartDiseasePredictor",
+    "LogisticBaselinePredictor",
 ]

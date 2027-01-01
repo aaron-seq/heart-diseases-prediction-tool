@@ -1,7 +1,8 @@
 """HTTP contract tests with a controlled predictor, never real training.
 
 These tests exercise the real application, lifespan, schemas, and ML service.
-They do not validate TensorFlow, model artifacts, or prediction accuracy.
+They do not validate model artifacts or prediction accuracy; see
+test_logistic_baseline.py for the real scikit-learn pipeline.
 """
 
 import importlib

@@ -174,3 +174,14 @@ Integrated cleanly onto PR `#30` (`08b4d30` → `466d355` combining `956cef0` CI
 
 - **Change:** 64 KiB request-body limit returning HTTP 413 (declared and chunked bodies), at most 20 errors per 422, model training kept offline (no HTTP route), and corrected host-settings and `explain_prediction` wording.
 - **Red/Green:** with the limits not yet wired in, 4 of the 7 tests in `test_request_limits.py` failed (size limit for declared and chunked bodies, error count, and POST routes); all 7 pass once they are.
+
+## Small scikit-learn baseline (`#28`, 2027-01-02)
+
+- **Tests (Linux, Python 3.11 and 3.13):** 126 passed with `requirements-ml.txt` installed; 108 passed and 1 module skipped without it, plus the API-only Uvicorn smoke check. The 18 model tests train on made-up rows.
+- **Across Python versions:** a model trained on 3.11 loaded and answered on 3.13, with the same scikit-learn version.
+- **Dependency audit:** `pip-audit` found no known vulnerabilities in `requirements-ml.txt` (11 packages).
+- **Lock:** built on Python 3.11 with `pip-tools` 7.5.2, from `backend/`:
+
+```sh
+python -m piptools compile --generate-hashes --strip-extras --no-header --no-emit-index-url --no-emit-trusted-host --pip-args=--only-binary=:all: --output-file requirements-ml.txt requirements-ml.in
+```

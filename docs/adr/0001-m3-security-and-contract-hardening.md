@@ -42,14 +42,14 @@ defaults, or wire behavior in a way that callers or older artifacts may observe.
 
 ### 4. Strict `/ready` metadata rejection of `{}` and incomplete dicts
 
-- **Change:** `HeartDiseaseMLService._build_model_health_status` rejects non-dict metadata, empty or `"unknown"` `model_version`, missing or non-ISO-8601 `training_date`, and non-finite, boolean, or out-of-`[0, 1]` `test_accuracy` ([`ml_service.py:200-245`](../../backend/app/services/ml_service.py#L200)). Because `EnhancedHeartDiseasePredictor.load_model` initializes `loaded_metadata = {}` when `model_metadata.json` is missing ([`heart_disease_predictor.py:445-449`](../../backend/app/models/heart_disease_predictor.py#L445)), artifacts without complete metadata cannot pass readiness.
+- **Change:** `HeartDiseaseMLService._build_model_health_status` rejects non-dict metadata, empty or `"unknown"` `model_version`, missing or non-ISO-8601 `training_date`, and non-finite, boolean, or out-of-`[0, 1]` `test_accuracy` ([`ml_service.py:200-245`](../../backend/app/services/ml_service.py#L200)). Because `EnhancedHeartDiseasePredictor.load_model` initializes `loaded_metadata = {}` when `model_metadata.json` is missing (`heart_disease_predictor.py:445-449`), artifacts without complete metadata cannot pass readiness.
 - **Alternatives rejected:** Treating missing `model_metadata.json` as ready with placeholder `"unknown"` version and `0.0` accuracy, which hides provenance gaps from `/api/v1/ready`.
 - **Consequences:** `/api/v1/ready` returns HTTP 503 and `/api/v1/health` returns `status: "degraded"` until complete artifact metadata is present.
 - **Rollback:** Revert `initialize_service` / `_build_model_health_status` checks in `ml_service.py`; doing so re-allows unversioned artifacts to report ready.
 
 ### 5. Explicit categorical `PREPROCESSING_VERSION` invalidating v1 artifacts
 
-- **Change:** `HeartDiseaseDataPreprocessor.create_preprocessing_pipeline` now uses explicit `NUMERIC_FEATURES` and `CATEGORICAL_FEATURES` lists instead of dtype inference, with `PREPROCESSING_VERSION = "2.0.0-explicit-categorical"` ([`data_preprocessing.py:33-35,119-157`](../../backend/app/utils/data_preprocessing.py#L33)). `prepare_training_data` raises `ValueError` on `NaN` target values ([`data_preprocessing.py:175-176`](../../backend/app/utils/data_preprocessing.py#L175)). Training metadata records `'preprocessing_version': PREPROCESSING_VERSION` ([`heart_disease_predictor.py:278`](../../backend/app/models/heart_disease_predictor.py#L278)).
+- **Change:** `HeartDiseaseDataPreprocessor.create_preprocessing_pipeline` now uses explicit `NUMERIC_FEATURES` and `CATEGORICAL_FEATURES` lists instead of dtype inference, with `PREPROCESSING_VERSION = "2.0.0-explicit-categorical"` (`data_preprocessing.py:33-35,119-157`). `prepare_training_data` raises `ValueError` on `NaN` target values (`data_preprocessing.py:175-176`). Training metadata records `'preprocessing_version': PREPROCESSING_VERSION` (`heart_disease_predictor.py:278`).
 - **Alternatives rejected:** Keeping dtype auto-detection, which treats integer-coded categoricals (`cp`, `restecg`, `slope`, `ca`, `thal`) as continuous numeric features with arbitrary ordinal spacing.
 - **Consequences:** Output feature width changes (synthetic check: `(3, 26)`), making any older v1 preprocessor/model artifact incompatible with v2 preprocessing pipelines. Note: `load_model` does not yet enforce a version match against saved artifacts (`#4`/`#7`).
 - **Rollback:** Revert `data_preprocessing.py` and retrain; old numeric-treated encodings would reintroduce ordinal distortion on nominal categories.
@@ -65,4 +65,4 @@ defaults, or wire behavior in a way that callers or older artifacts may observe.
 
 - Flipping `cp` label-to-integer mappings in `ml_service.py:137-145` remains deferred pending owner review of [`arXiv:2611.33248`](https://arxiv.org/abs/2611.33248) (Nov 2026).
 - The repository code license was decided later, in `#22`: Apache-2.0, 2027-01-02.
-- Migrating from Keras/`joblib` to `scikit-learn`/`skops` is tracked as a spike in `#28` (`FEAT-003`).
+- Migrating from Keras/`joblib` to `scikit-learn`/`skops` was decided later, in `#28` ([ADR 0002](0002-scikit-learn-baseline.md)).

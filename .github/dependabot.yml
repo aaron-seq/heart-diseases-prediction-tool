@@ -64,6 +64,6 @@ updates:
       - "requirements-runtime.txt"
       - "backend/requirements.txt"
       - "backend/requirements-runtime.txt"
-    # Before merging a pip update, rebuild both requirements-api*.txt locks with
-    # the commands in docs/engineering-evidence.md. Dependabot's own lock files
+    # Before merging a pip update, rebuild the requirements-api*.txt and
+    # requirements-ml.txt locks with the commands in docs/engineering-evidence.md. Dependabot's own lock files
     # leave out the Windows-only packages.
