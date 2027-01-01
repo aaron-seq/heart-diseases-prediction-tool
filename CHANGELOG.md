@@ -35,11 +35,6 @@ Changes below were merged into `main` on 2027-01-01 in PRs `#24`, `#25`, and
   health / HTTP 503 readiness, `backend/tests/smoke_api.py`, and
   `.github/workflows/api-startup.yml` (Linux Python 3.11/3.13).
 
-### Changed
-- **Chest pain labels (`#6`):** `chest_pain_type` now maps to the dataset's codes in the
-  opposite order to UCI's documentation, so the same request can return a different
-  risk. See `docs/adr/0003-chest-pain-codes.md`.
-
 ### Removed
 - **Old ML files (`#4`):** `backend/requirements.txt`,
   `backend/requirements-runtime.txt`, the manual legacy CI job, the `mlflow`
@@ -48,6 +43,9 @@ Changes below were merged into `main` on 2027-01-01 in PRs `#24`, `#25`, and
   start.
 
 ### Changed
+- **Chest pain labels (`#6`):** `chest_pain_type` now maps to the dataset's codes in the
+  opposite order to UCI's documentation, so the same request can return a different
+  risk. See `docs/adr/0003-chest-pain-codes.md`.
 - **API & contract hardening (PR `#30`, Milestone 3):** fail-closed
   `ALLOWED_HOSTS` / `ALLOWED_ORIGINS` / `ENABLE_CREDENTIALS=false` /
   `extra="forbid"` env config, `VALID_LOG_LEVELS` aligned with Uvicorn,
