@@ -135,12 +135,17 @@ class HeartDiseaseMLService:
         return field_mapping
 
     def _map_chest_pain_type(self, chest_pain_type: str) -> int:
-        """Map chest pain type to numeric value."""
+        """Map chest pain type to the dataset's code.
+
+        UCI's documentation lists these codes in the opposite order, which doesn't
+        match the symptoms recorded in its files. See
+        docs/adr/0003-chest-pain-codes.md.
+        """
         mapping = {
-            "typical_angina": 1,
-            "atypical_angina": 2,
-            "non_anginal_pain": 3,
-            "asymptomatic": 4,
+            "typical_angina": 4,
+            "atypical_angina": 3,
+            "non_anginal_pain": 2,
+            "asymptomatic": 1,
         }
         return mapping[chest_pain_type]
 

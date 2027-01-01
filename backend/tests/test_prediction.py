@@ -26,7 +26,7 @@ def test_prediction_happy_path(client, service, patient_data):
         {
             "age": 55,
             "sex": 1,
-            "cp": 1,
+            "cp": 4,
             "trestbps": 130,
             "chol": 245,
             "fbs": 0,
@@ -232,15 +232,16 @@ def test_enum_mappings_all_non_default_values_and_booleans(
     from app.models.schemas import PatientHealthData
 
     cases = [
-        ("atypical_angina", "st_t_abnormality", "flat", "fixed_defect", (2, 1, 2, 6)),
+        ("atypical_angina", "st_t_abnormality", "flat", "fixed_defect", (3, 1, 2, 6)),
         (
             "non_anginal_pain",
             "left_ventricular_hypertrophy",
             "downsloping",
             "reversible_defect",
-            (3, 2, 3, 7),
+            (2, 2, 3, 7),
         ),
-        ("asymptomatic", "normal", "upsloping", "normal", (4, 0, 1, 3)),
+        ("asymptomatic", "normal", "upsloping", "normal", (1, 0, 1, 3)),
+        ("typical_angina", "normal", "upsloping", "normal", (4, 0, 1, 3)),
     ]
     for cp, ecg, slope, thal, expected in cases:
         patient = PatientHealthData(

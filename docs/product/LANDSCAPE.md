@@ -33,7 +33,7 @@ production readiness.
 | Live web prediction UI | **No** (health probe only; `#29` Later) | Streamlit | React | External calculators |
 | Non-clinical framing & empty advice `[]` | **Yes** (M3) | Not audited here | Verbatim disclaimer | Clinical guidance |
 | Explainability working end-to-end | **No** (`explain_prediction` disclosed as having no effect) | SHAP included | XAI framing | Published equation terms |
-| `cp` reversal caveat (`arXiv:2611.33248`) | **Yes** (notebook + docs; mapping not flipped) | Unknown | Unknown | N/A (different features) |
+| `cp` reversal caveat (`arXiv:2611.33248`) | **Yes** (notebook, docs, and API mapping) | Unknown | Unknown | N/A (different features) |
 
 ## Honest positioning assessment
 
@@ -55,5 +55,5 @@ empirical/CVE limits). That is not yet a complete differentiating product.
 - **Silent `joblib` / Keras demo bundling without provenance or licensing** (`#22`, `#4`).
 - **Hard-coded medical/lifestyle advice strings** keyed on arbitrary probability thresholds (removed in M3; returns `[]`).
 - **Unreproduced headline accuracy badges** (e.g., copying ~88%+ claims without locked code, seeds, and split documentation).
-- **Silent `cp` flipping without owner decision:** empirical UCI Cleveland rates (recorded in [engineering-evidence.md](../engineering-evidence.md#empirical-uci-cleveland-check-2026-12-24-in-memory-zero-files-saved)) align with non-peer-reviewed preprint [`arXiv:2611.33248`](https://arxiv.org/abs/2611.33248) (Nov 2026), but `ml_service.py:137-145` is unchanged pending explicit owner sign-off.
+- **Silent `cp` flipping without owner decision:** empirical UCI Cleveland rates (recorded in [engineering-evidence.md](../engineering-evidence.md#empirical-uci-cleveland-check-2026-12-24-in-memory-zero-files-saved)) align with non-peer-reviewed preprint [`arXiv:2611.33248`](https://arxiv.org/abs/2611.33248) (Nov 2026), and the owner chose to reverse the mapping on 2027-01-02 ([ADR 0003](../adr/0003-chest-pain-codes.md)).
 - **Prototype hype framing** (exemplified by repos like `AkshatRaj00/Heart-diseaseprediction` vs our strict non-clinical boundary).

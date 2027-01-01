@@ -43,7 +43,7 @@ were checked directly against source lines and corrected:
 | Open issue / ID | Unresolved gap |
 | --- | --- |
 | `#4` | Legacy ML manifests removed on 2027-01-02; the earlier scans are in [engineering-evidence.md](../engineering-evidence.md#legacy-ml-dependency-scans). The Docker image installs only the API packages. |
-| `#6` | Notebook remains unexecuted (cleared outputs `null`); held-out evaluation, multi-seed variance, calibration, and `ml_service.py:137-145` `cp` mapping review ([`arXiv:2611.33248`](https://arxiv.org/abs/2611.33248)) remain open. |
+| `#6` | Notebook remains unexecuted (cleared outputs `null`); held-out evaluation, multi-seed variance, and calibration remain open. The `cp` mapping was reversed on 2027-01-02 ([ADR 0003](../adr/0003-chest-pain-codes.md)). |
 | `#7` | Real-model loading, inference, and version checks are tested with the scikit-learn baseline (`test_logistic_baseline.py`). The neural network and its SHAP explainer were removed. |
 | `#9` | Docker daemon unavailable locally; container build, non-root runtime, and healthcheck execution are unverified locally. |
 | `#22` | License file added: Apache-2.0, chosen by the owner on 2027-01-02, with third-party credits in `NOTICE`. |
@@ -57,5 +57,5 @@ were checked directly against source lines and corrected:
 Canonical bytes, SHA-256, row counts, and `cp` contingency rates are recorded
 in [engineering-evidence.md](../engineering-evidence.md#empirical-uci-cleveland-check-2026-12-24-in-memory-zero-files-saved).
 Rates align with non-peer-reviewed preprint
-[`arXiv:2611.33248`](https://arxiv.org/abs/2611.33248) (Nov 2026). Mapping in
-`ml_service.py:137-145` is **not** flipped pending explicit owner decision.
+[`arXiv:2611.33248`](https://arxiv.org/abs/2611.33248) (Nov 2026). The mapping in
+`ml_service.py` was reversed on 2027-01-02 ([ADR 0003](../adr/0003-chest-pain-codes.md)).

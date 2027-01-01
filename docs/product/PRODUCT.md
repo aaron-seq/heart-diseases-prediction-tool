@@ -54,7 +54,7 @@ Related context: [USERS.md](USERS.md) · [LANDSCAPE.md](LANDSCAPE.md) ·
 
 - **API-only CI:** pass `pip check`, pytest, Uvicorn smoke, Ruff `E9,F`, and Black (`tests/`) on Python 3.11/3.13. (Met locally on 3.11.9; hosted head check required after push.)
 - **Frontend CI:** pass `npm ci`, lint (`--max-warnings 0`), type-check, build (`sourcemap: false`), Playwright, `npm audit --omit=dev` (0 alerts), and `npm audit --audit-level=moderate` (0 alerts) on Node 22/24. (Met locally on Node 22.18.0 and hosted Linux CI on PR `#30`.)
-- **ML evaluation (unmet):** locked environment, leak-free split, multi-seed / CV uncertainty intervals, calibration check, and explicit `cp` review under `#6`/`#28`.
+- **ML evaluation (unmet):** locked environment, leak-free split, multi-seed / CV uncertainty intervals, and calibration check under `#6`/`#28`.
 - **Container execution (unmet):** build and health-probe the API image under Docker (`#9`).
 - **Redistribution rights:** Apache-2.0, with third-party credits in `NOTICE` (`#22`).
 
@@ -64,7 +64,7 @@ Related context: [USERS.md](USERS.md) · [LANDSCAPE.md](LANDSCAPE.md) ·
 | --- | --- | --- |
 | **Done (merged 2027-01-01)** | M1 frontend probe (`8ab0e12`, PR #24) and M2 offline API startup (`1a37691`, PR #25) | Milestones 1–2 (`#5`, `#12`) |
 | **Done (M3, merged 2027-01-01)** | Security, config, contract, notebook, container, CI (`main` pushes + all PRs), community health files, dead-code/Tailwind cleanup, ESLint 10 (`#23`), and README overhaul in [PR #30](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/30) | Closed: `#1, #8, #15, #23, #26, #27`. Still open: `#9, #10, #18` ([Milestone 3](https://github.com/aaron-seq/heart-diseases-prediction-tool/milestone/3)) |
-| **Next** | Settle the chest pain codes (`#6`), run the notebook (`#10`), and check the Docker runtime (`#9`) | `#6, #9, #10` |
+| **Next** | Run the notebook (`#10`) and check the Docker runtime (`#9`) | `#9, #10` |
 | **Later** | Consider interactive synthetic-example research prediction form UI (`FEAT-001`) only after verified model/API contracts and explicit owner sign-off | `#29` |
 
 No due dates, staffing assignments, risk acceptances, or release commitments are

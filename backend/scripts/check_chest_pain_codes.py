@@ -4,8 +4,8 @@ Usage, from backend/: python -m scripts.check_chest_pain_codes
 
 Three of the four hospitals recorded whether the pain was in the chest, came with
 effort, and went away with rest. Typical angina means all three, atypical angina
-two, and non-anginal pain one or none. The Cleveland raw file lacks these columns.
-See issue #6 and docs/engineering-evidence.md.
+two, and non-anginal pain one. The Cleveland data doesn't include these columns.
+See docs/adr/0003-chest-pain-codes.md.
 """
 
 from collections import Counter
@@ -14,9 +14,15 @@ from app.utils.dataset_fetch import fetch_verified_csv_bytes
 
 BASE_URL = "https://archive.ics.uci.edu/ml/machine-learning-databases/heart-disease/"
 RAW_FILES = {
-    "hungarian.data": "PIN",
-    "switzerland.data": "PIN",
-    "long-beach-va.data": "PIN",
+    "hungarian.data": (
+        "b8e4bbd06b9bf9ec831c992ba397639f22815e525c43b489e1a6e75b3be29a75"
+    ),
+    "switzerland.data": (
+        "fe1618a50ec2fc99f57ec1ca3fa93bd1fcad93b9daf92d49704476e3a3e4d0b2"
+    ),
+    "long-beach-va.data": (
+        "16d44b28ccb139d07509ee17f22c51fcd568caea8beb607d1503e4a679133353"
+    ),
 }
 VALUES_PER_RECORD = 76
 # Zero-based positions of painloc, painexer, relrest, and cp in heart-disease.names.
