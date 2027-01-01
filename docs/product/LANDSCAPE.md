@@ -27,7 +27,7 @@ production readiness.
 | Capability | This repo (`5f9fc45` + polish) | `Emart29/Heart-Disease-Prediction` | `VikrantKadam028/CardioXAI` | AHA PREVENT |
 | --- | --- | --- | --- | --- |
 | Clinical validation / population cohort | **No** (1988 UCI, `n=303`) | No | No (297 rows) | Yes (6.6M adults; see erratum) |
-| Authoritative code license | **No** (`#22` unresolved) | MIT | MIT | Guideline / published equations |
+| Authoritative code license | Apache-2.0 | MIT | MIT | Guideline / published equations |
 | Locked API-only dependencies + CI | **Yes** (`requirements-api*.txt`) | Unknown / not audited here | Unknown / not audited here | N/A |
 | Reproducible trained model in CI | **No** (`#4`, `#6`, `#7`, `#28`) | Self-reported ~88.5% (unreproduced) | Reported on 297 rows (unreproduced) | Published coefficients |
 | Live web prediction UI | **No** (health probe only; `#29` Later) | Streamlit | React | External calculators |
@@ -38,8 +38,8 @@ production readiness.
 ## Honest positioning assessment
 
 Today this repository is **behind** `Emart29/Heart-Disease-Prediction` and
-`VikrantKadam028/CardioXAI` on end-to-end runnable demo and licensing clarity
-(`#22`). It is **ahead** only on narrow API-startup/contract engineering hygiene
+`VikrantKadam028/CardioXAI` on an end-to-end runnable demo. It is **ahead** only
+on narrow API-startup/contract engineering hygiene
 (hash-locked API-only profile, degraded 503 readiness, `extra="forbid"`,
 explicit `ca: 0–3`, synthetic Playwright error-matrix tests, and documented
 empirical/CVE limits). That is not yet a complete differentiating product.

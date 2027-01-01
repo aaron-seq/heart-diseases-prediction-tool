@@ -9,7 +9,7 @@
 [![API Startup CI](https://github.com/aaron-seq/heart-diseases-prediction-tool/actions/workflows/api-startup.yml/badge.svg?branch=main)](https://github.com/aaron-seq/heart-diseases-prediction-tool/actions/workflows/api-startup.yml)
 ![Python 3.11 | 3.13](https://img.shields.io/badge/python-3.11%20%7C%203.13-3776AB?logo=python&logoColor=white)
 ![Node 22 | 24](https://img.shields.io/badge/node-22%20%7C%2024-339933?logo=node.js&logoColor=white)
-[![License: Unresolved (#22)](https://img.shields.io/badge/license-unresolved%20(%2322)-lightgrey)](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/22)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 ![Non-clinical Prototype](https://img.shields.io/badge/status-non--clinical%20prototype-orange)
 
 [What Works](#what-works-today) · [Quick Start](#quick-start) · [Architecture](#architecture) · [Directory Map](#directory-map) · [Comparison](#comparison) · [Troubleshooting](#troubleshooting-and-limitations) · [Docs](#documentation-and-tracking) · [Contributing](#contributing)
@@ -230,13 +230,13 @@ Snapshot as of `2026-12-24` (full citations in [docs/product/LANDSCAPE.md](docs/
 | Capability | This repo (after PR `#30`) | `Emart29/Heart-Disease-Prediction` | `VikrantKadam028/CardioXAI` | AHA PREVENT |
 | --- | --- | --- | --- | --- |
 | Clinical validation / population cohort | **No** (1988 UCI, `n=303`) | No | No (297 rows) | Yes (6.6M adults) |
-| Authoritative code license | **No** (`#22` unresolved) | MIT | MIT | Published equations |
+| Authoritative code license | Apache-2.0 | MIT | MIT | Published equations |
 | Hash-locked API-only deps + CI | **Yes** (`requirements-api*.txt`) | Not audited | Not audited | N/A |
 | Reproducible trained model in CI | **No** (`#4`, `#6`, `#7`, `#28`) | Self-reported ~88.5% (unreproduced) | Reported (unreproduced) | Published coefficients |
 | Live web prediction UI | **No** (health probe only; `#29` Later) | Streamlit | React | External calculators |
 | Non-clinical framing & empty advice `[]` | **Yes** | Not audited | Verbatim disclaimer | Clinical guidance |
 
-Open gaps not closed by PR `#30`: `#4` (legacy ML CVEs), `#6` (evaluation/`cp` review), `#7` (real-model contract), `#9` (Docker runtime unverified locally), `#22` (license unresolved). [PR #24](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/24), [PR #25](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/25), and [PR #30](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/30) were merged on 2027-01-01.
+Open gaps not closed by PR `#30`: `#4` (legacy ML CVEs), `#6` (evaluation/`cp` review), `#7` (real-model contract), `#9` (Docker runtime unverified locally). [PR #24](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/24), [PR #25](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/25), and [PR #30](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/30) were merged on 2027-01-01.
 
 <p align="right"><a href="#top">↑ Back to top</a></p>
 
@@ -263,7 +263,7 @@ Open gaps not closed by PR `#30`: `#4` (legacy ML CVEs), `#6` (evaluation/`cp` r
 <summary><strong>Roadmap &amp; open work</strong></summary>
 
 - **Done (merged 2027-01-01):** [PR #24](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/24) (M1 frontend, `#5`), [PR #25](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/25) (M2 API startup, `#12`), and [PR #30](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/30) (M3 hardening, cleanup, OSS readiness).
-- **Next:** [#28](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/28) (`scikit-learn` + `skops==0.16.0` baseline spike completed — conditional **Go** on `LogisticRegression`), [#4](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/4) (legacy ML CVEs), [#6](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/6) (evaluation & `cp` review), [#7](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/7) (real-model contract), [#9](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/9) (Docker runtime), [#22](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/22) (code license).
+- **Next:** [#28](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/28) (`scikit-learn` + `skops==0.16.0` baseline spike completed — conditional **Go** on `LogisticRegression`), [#4](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/4) (legacy ML CVEs), [#6](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/6) (evaluation & `cp` review), [#7](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/7) (real-model contract), [#9](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/9) (Docker runtime).
 - **Later:** [#29](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/29) (synthetic-example research prediction form UI — gated on verified model contract and owner approval).
 
 </details>
@@ -298,4 +298,4 @@ Bug reports, reproducible setup fixes, and documentation clarifications are welc
 
 ## Licensing
 
-The earlier README mentioned MIT, but no authoritative license file is tracked. In [issue #22](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/22) (2026-11-04), the repository owner explicitly kept licensing unresolved pending redistribution evidence. This repository does not grant a code license or alter any existing rights. Dataset citation: UCI Heart Disease (Cleveland), Detrano et al. (1989), `DOI: 10.24432/C52P4X`, CC BY 4.0.
+The code is licensed under the [Apache License 2.0](LICENSE). [NOTICE](NOTICE) credits the third-party material: a Packt notebook that is now only in the Git history (MIT), and the UCI Heart Disease dataset (CC BY 4.0, `DOI: 10.24432/C52P4X`), which the notebook downloads. Installed dependencies keep their own licenses. Background: [issue #22](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/22).

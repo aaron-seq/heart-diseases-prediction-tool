@@ -84,7 +84,7 @@ flowchart LR
 | `18.9` | Container & infrastructure security | **Not run** | Templates hardened; Docker daemon unavailable locally (`#9`); `actionlint`/`zizmor`/local Trivy unavailable |
 | `18.10` | CI/CD & repository governance | **Partial** | SHA-pinned `contents: read` workflows; branch protection HTTP 404; Dependabot version updates on |
 | `18.11` | ML/AI & data integrity | **Partial** | Split-first, explicit categoricals, SHA-256 dataset fetch; no verified artifact, calibration, or `cp` sign-off (`#6`, `#7`, `#28`) |
-| `18.12` | Privacy, safety & regulatory boundary | **Partial** | Non-clinical framing & empty advice `[]`; no real patient data processed; no license (`#22`) |
+| `18.12` | Privacy, safety & regulatory boundary | **Partial** | Non-clinical framing & empty advice `[]`; no real patient data processed; Apache-2.0 license |
 
 ## Security standard references (accessed 2026-12-23 and 2026-11-04 baseline)
 

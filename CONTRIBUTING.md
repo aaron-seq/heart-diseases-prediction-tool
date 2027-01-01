@@ -75,6 +75,13 @@ state:
 Agent review is not independent human approval. Do not merge, release, or deploy
 without explicit maintainer authorization.
 
+## License of contributions
+
+This project uses the [Apache License 2.0](LICENSE). Under section 5 of that
+license, what you submit is licensed on the same terms unless you say otherwise.
+Submit only work you have the right to share, and name the source and license of
+anything you copied or adapted.
+
 ## Security reporting
 
 See [SECURITY.md](SECURITY.md). Do not post confidential security details in
