@@ -135,7 +135,7 @@ passed **10/10** independent probes.
 
 ### Deliberately untested / out-of-scope areas
 
-- Real trained-model loading, Keras training, neural inference, calibration, and SHAP explanation execution (`#4`, `#6`, `#7`, `#28`).
+- Real trained-model loading, Keras training, neural inference, calibration, and SHAP explanation execution (`#4`, `#6`, `#7`, `#28`). The small model added later is covered [below](#small-scikit-learn-baseline-28-2027-01-02).
 - Full execution of `Enhanced2025_Heart_Disease_Prediction.ipynb` (outputs intentionally `null`).
 - Docker image build, non-root execution, Compose startup, and container `HEALTHCHECK` (`#9`).
 - Deployed TLS, live CORS (WSTG CLIENT-07), CSP headers, Render/Vercel runtime behavior, load/latency scaling, and recovery drills.
@@ -177,7 +177,7 @@ Integrated cleanly onto PR `#30` (`08b4d30` → `466d355` combining `956cef0` CI
 
 ## Small scikit-learn baseline (`#28`, 2027-01-02)
 
-- **Tests (Linux, Python 3.11 and 3.13):** 126 passed with `requirements-ml.txt` installed; 108 passed and 1 module skipped without it, plus the API-only Uvicorn smoke check. The 18 model tests train on made-up rows.
+- **Tests (Linux, Python 3.11 and 3.13):** 129 passed with `requirements-ml.txt` installed; 108 passed and 1 module skipped without it, plus the API-only Uvicorn smoke check. The 21 model tests train on made-up rows.
 - **Across Python versions:** a model trained on 3.11 loaded and answered on 3.13, with the same scikit-learn version.
 - **Dependency audit:** `pip-audit` found no known vulnerabilities in `requirements-ml.txt` (11 packages).
 - **Lock:** built on Python 3.11 with `pip-tools` 7.5.2, from `backend/`:

@@ -12,8 +12,11 @@ from fastapi.testclient import TestClient
 import pytest
 
 np = pytest.importorskip("numpy")
-train_test_split = pytest.importorskip("sklearn.model_selection").train_test_split
+selection = pytest.importorskip("sklearn.model_selection")
 sio = pytest.importorskip("skops.io")
+
+RepeatedStratifiedKFold = selection.RepeatedStratifiedKFold
+train_test_split = selection.train_test_split
 
 CHOICES = {
     "sex": (0, 1),
@@ -122,6 +125,40 @@ def test_held_out_rows_cannot_change_fitted_preprocessing(
     np.testing.assert_array_equal(*means)
 
 
+def test_saved_accuracy_comes_from_the_held_out_rows(
+    baseline, training, dataset, trained
+):
+    features, target = dataset
+    _, test_x, _, test_y = train_test_split(
+        features, target, test_size=0.2, random_state=training.SEED, stratify=target
+    )
+    predictor = baseline.LogisticBaselinePredictor(str(trained[0]))
+    predictor.load_model()
+    correct = predictor.pipeline.predict(test_x) == test_y
+    assert trained[1]["test_rows"] == len(test_y) == 48
+    assert trained[1]["test_accuracy"] == pytest.approx(correct.mean())
+    assert trained[1]["test_accuracy"] != predictor.pipeline.score(features, target)
+
+
+def test_cross_validation_refits_everything_inside_each_fold(training, dataset):
+    """Recompute the scores by hand, fold by fold, from raw rows."""
+    features, target = dataset
+    folds = RepeatedStratifiedKFold(n_splits=5, n_repeats=1, random_state=training.SEED)
+    accuracy, roc_auc, brier = [], [], []
+    for train_rows, test_rows in folds.split(features, target):
+        fitted = training.build_pipeline().fit(features[train_rows], target[train_rows])
+        scores = fitted.predict_proba(features[test_rows])[:, 1]
+        actual = target[test_rows]
+        positive, negative = scores[actual == 1], scores[actual == 0]
+        accuracy.append(((scores > 0.5) == actual).mean())
+        roc_auc.append((positive[:, None] > negative[None, :]).mean())
+        brier.append(((scores - actual) ** 2).mean())
+    reported = training.evaluate(features, target, repeats=1)
+    assert reported["accuracy"]["mean"] == pytest.approx(np.mean(accuracy), abs=1e-4)
+    assert reported["roc_auc"]["mean"] == pytest.approx(np.mean(roc_auc), abs=1e-4)
+    assert reported["brier"]["mean"] == pytest.approx(np.mean(brier), abs=1e-4)
+
+
 def test_every_feature_is_used_once(baseline):
     used = baseline.NUMERIC_FEATURES + baseline.CATEGORICAL_FEATURES
     assert sorted(used) == sorted(baseline.FEATURE_NAMES)
@@ -156,15 +193,22 @@ def test_api_prediction_matches_the_training_pipeline(
         )
         rows = {
             "typical_angina": [55, 1, 1, 130, 245, 0, 0, 150, 0, 1.0, 1, 0, 3],
-            "asymptomatic": [55, 1, 4, 130, 245, 0, 0, 150, 0, 1.0, 1, 0, 3],
+            "asymptomatic": [55, 1, 4, 130, 245, 0, 0, 150, 0, 1.0, 1, 3, 7],
         }
+        flags = set()
         for chest_pain_type, row in rows.items():
             patient = {**patient_data, "chest_pain_type": chest_pain_type}
+            if row[-1] == 7:
+                patient["major_vessels_colored"] = 3
+                patient["thalassemia_type"] = "reversible_defect"
             response = client.post("/api/v1/predict", json={"patient_data": patient})
             assert response.status_code == 200
-            assert response.json()["risk_probability"] == pytest.approx(
-                reference.predict_proba(np.array([row], dtype=float))[0, 1], abs=1e-12
-            )
+            expected = reference.predict_proba(np.array([row], dtype=float))[0, 1]
+            body = response.json()
+            assert body["risk_probability"] == pytest.approx(expected, abs=1e-12)
+            assert body["has_heart_disease_risk"] is bool(expected > 0.5)
+            flags.add(body["has_heart_disease_risk"])
+        assert flags == {True, False}
 
 
 def test_input_order_does_not_matter(baseline, trained):
@@ -229,6 +273,12 @@ def test_model_file_asking_for_other_types_is_rejected(baseline, artifact):
         baseline, artifact, artifact_sha256=hashlib.sha256(payload).hexdigest()
     )
     with pytest.raises(Exception, match="[Uu]ntrusted"):
+        baseline.LogisticBaselinePredictor(str(artifact)).load_model()
+
+
+def test_model_file_that_unpacks_too_large_is_rejected(baseline, artifact, monkeypatch):
+    monkeypatch.setattr(baseline, "MAX_UNPACKED_BYTES", 1000)
+    with pytest.raises(ValueError, match="unpacked"):
         baseline.LogisticBaselinePredictor(str(artifact)).load_model()
 
 

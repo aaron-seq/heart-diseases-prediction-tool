@@ -53,13 +53,13 @@ def parse_dataset(payload: bytes) -> Tuple[np.ndarray, np.ndarray]:
     return table[:, :-1], (table[:, -1] > 0).astype(int)
 
 
-def evaluate(features: np.ndarray, target: np.ndarray, repeats: int = 5) -> Dict:
-    """Repeated stratified 10-fold scores. Each fold refits the whole pipeline."""
+def evaluate(features: np.ndarray, target: np.ndarray, repeats: int = 10) -> Dict:
+    """Repeated stratified 5-fold scores. Each fold refits the whole pipeline."""
     scores = cross_validate(
         build_pipeline(),
         features,
         target,
-        cv=RepeatedStratifiedKFold(n_splits=10, n_repeats=repeats, random_state=SEED),
+        cv=RepeatedStratifiedKFold(n_splits=5, n_repeats=repeats, random_state=SEED),
         scoring=SCORERS,
     )
     return {
@@ -76,7 +76,7 @@ def train(
     target: np.ndarray,
     directory: Path,
     dataset_sha256: str,
-    repeats: int = 5,
+    repeats: int = 10,
 ) -> Dict[str, Any]:
     """Evaluate, fit on 80% of the rows, and save that fit with its held-out accuracy."""
     cross_validation = evaluate(features, target, repeats)
@@ -94,7 +94,11 @@ def train(
             "training_rows": len(train_y),
             "test_rows": len(test_y),
             "test_accuracy": float(pipeline.score(test_x, test_y)),
-            "cross_validation": cross_validation,
+            "cross_validation": {
+                "folds": 5,
+                "repeats": repeats,
+                **cross_validation,
+            },
         },
         directory,
     )

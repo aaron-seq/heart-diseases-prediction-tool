@@ -12,7 +12,7 @@ repository owner. Technical one-way-door records are in
 ### `FEAT-001`: Interactive synthetic-example research prediction form UI
 
 - **Decision:** **Later** — tracked in [#29](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/29).
-- **Rationale:** Backend has no verified ML artifact (`#4`, `#7`), evaluation (`#6`), or code license (`#22`). Building a prediction form now would either mock predictions or expose non-functional 503 workflows.
+- **Rationale (as of 2026-12-24):** Backend has no verified ML artifact (`#4`, `#7`), evaluation (`#6`), or code license (`#22`). Building a prediction form now would either mock predictions or expose non-functional 503 workflows.
 - **Revisit gate:** Verified backend/model contract (`#28` or `#4`/`#7`), explicit non-clinical UX review, and owner go-ahead.
 
 ### `FEAT-002`: Honest non-clinical API outputs

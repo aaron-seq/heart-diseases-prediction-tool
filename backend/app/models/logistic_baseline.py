@@ -6,10 +6,12 @@ module needs the packages in requirements-ml.txt, so the API imports it lazily.
 
 import hashlib
 import hmac
+import io
 import json
 import os
 from pathlib import Path
 from typing import Any, Dict, Optional
+import zipfile
 
 from loguru import logger
 import numpy as np
@@ -27,6 +29,7 @@ MODEL_FILENAME = "heart_disease_baseline.skops"
 METADATA_FILENAME = "model_metadata.json"
 PREPROCESSING_VERSION = "3.0.0-sklearn-pipeline"
 MAX_MODEL_BYTES = 5 * 1024 * 1024
+MAX_UNPACKED_BYTES = 20 * 1024 * 1024
 MAX_METADATA_BYTES = 64 * 1024
 
 # Column order of the UCI Cleveland file. Training and serving both use it.
@@ -149,6 +152,10 @@ class LogisticBaselinePredictor:
             logger.warning("Model file does not match the SHA-256 in its metadata")
             raise ValueError("Model file SHA-256 mismatch")
 
+        with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+            unpacked = sum(entry.file_size for entry in archive.infolist())
+        if unpacked > MAX_UNPACKED_BYTES:
+            raise ValueError("Model file is too large once unpacked")
         pipeline = sio.loads(payload, trusted=list(TRUSTED_TYPES))
         if (
             not isinstance(pipeline, Pipeline)

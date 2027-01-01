@@ -69,7 +69,7 @@ python -m scripts.train_baseline
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Training downloads about 18 KB from UCI, takes a few seconds, and prints its scores. `/api/v1/ready` then returns `200`, and `/api/v1/predict` accepts [`examples/prediction-request.json`](backend/examples/prediction-request.json). The scores come from 303 patient records from the 1980s, so they say nothing about how well it would work for anyone today.
+Training downloads about 18 KB from UCI, takes a few seconds, and prints its scores. `/api/v1/ready` then returns `200`, and `/api/v1/predict` accepts [`examples/prediction-request.json`](backend/examples/prediction-request.json). The scores come from 303 patient records from the 1980s, so they say nothing about how well it would work for anyone today. The dataset's chest pain codes may also be labeled in reverse, which would change what `chest_pain_type` means here ([#6](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/6)).
 
 Without ML packages or model artifacts, `/api/v1/health` returns HTTP `200` with `status: "degraded"` (startup never trains a model or downloads data), while `/api/v1/ready` and valid `/api/v1/predict` calls return HTTP `503`. Representative response shape:
 
@@ -209,7 +209,7 @@ heart-diseases-prediction-tool/
 │   │   └── main.py                 # App factory, LIFO middleware, sanitized 422/500 handlers
 │   ├── examples/                   # Synthetic prediction-request.json schema fixture
 │   ├── scripts/                    # train_baseline.py (offline training, never run by the API)
-│   ├── tests/                      # 108 API-only tests, 18 model pipeline tests + smoke_api.py
+│   ├── tests/                      # 108 API-only tests, 21 model pipeline tests + smoke_api.py
 │   ├── Dockerfile                  # Multi-stage non-root API-only image
 │   ├── docker-compose.yml          # API service (non-root, :ro models, cap_drop: ALL) + optional mlflow profile
 │   ├── requirements-api*.{in,txt}  # Hash-locked API-only & test environments (0 pip-audit alerts)
@@ -278,7 +278,8 @@ Open gaps not closed by PR `#30`: `#4` (legacy ML CVEs), `#6` (evaluation/`cp` r
 <summary><strong>Roadmap &amp; open work</strong></summary>
 
 - **Done (merged 2027-01-01):** [PR #24](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/24) (M1 frontend, `#5`), [PR #25](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/25) (M2 API startup, `#12`), and [PR #30](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/30) (M3 hardening, cleanup, OSS readiness).
-- **Next:** [#28](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/28) (`scikit-learn` + `skops==0.16.0` baseline spike completed — conditional **Go** on `LogisticRegression`), [#4](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/4) (legacy ML CVEs), [#6](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/6) (evaluation & `cp` review), [#7](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/7) (real-model contract), [#9](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/9) (Docker runtime).
+- **Done (2027-01-02):** [#28](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/28) (small scikit-learn model, trained and served in CI).
+- **Next:** [#4](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/4) (legacy ML CVEs), [#6](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/6) (evaluation & `cp` review), [#7](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/7) (real-model contract), [#9](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/9) (Docker runtime).
 - **Later:** [#29](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/29) (synthetic-example research prediction form UI — gated on verified model contract and owner approval).
 
 </details>

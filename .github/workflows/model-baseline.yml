@@ -9,7 +9,8 @@ on:
       - '.github/workflows/model-baseline.yml'
       - 'backend/app/**'
       - 'backend/scripts/**'
-      - 'backend/tests/test_logistic_baseline.py'
+      - 'backend/examples/**'
+      - 'backend/tests/**'
       - 'backend/requirements-api*'
       - 'backend/requirements-ml*'
   pull_request:
@@ -17,7 +18,8 @@ on:
       - '.github/workflows/model-baseline.yml'
       - 'backend/app/**'
       - 'backend/scripts/**'
-      - 'backend/tests/test_logistic_baseline.py'
+      - 'backend/examples/**'
+      - 'backend/tests/**'
       - 'backend/requirements-api*'
       - 'backend/requirements-ml*'
   workflow_dispatch:
