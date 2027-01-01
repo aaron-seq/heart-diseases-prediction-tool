@@ -58,6 +58,10 @@ updates:
     # Legacy ML manifests: no CI job installs them, so a passing check proves
     # nothing. Remove these lines when #4 is settled.
     exclude-paths:
+      # GitHub's docs read these paths from `directory`, its code from the repository
+      # root, so both forms are listed.
+      - "requirements.txt"
+      - "requirements-runtime.txt"
       - "backend/requirements.txt"
       - "backend/requirements-runtime.txt"
     # Before merging a pip update, rebuild both requirements-api*.txt locks with
