@@ -1,14 +1,14 @@
 # ADR 0001: Milestone 3 security and contract hardening
 
-- **Status:** Accepted for implementation on branch `fix/milestone-3-hardening-contracts` (integration merge `5f9fc45` plus post-review polish, `466d355`, `d7b8f88`, and current PR `#30` head; pending PR review and main-branch merge)
+- **Status:** Accepted and merged into `main` in PR `#30` on 2027-01-01 (integration merge `5f9fc45` plus post-review polish, `466d355`, `d7b8f88`, and the PR `#30` head)
 - **Date:** 2026-12-24 (Asia/Kolkata)
 - **Related issues:** `#8`, `#9`, `#10`, `#12`, `#15`, `#18`, `#23`, `#26`, `#27`
 - **Related records:** [DECISIONS.md](../product/DECISIONS.md), [THREAT-MODEL.md](../security/THREAT-MODEL.md), [engineering-evidence.md](../engineering-evidence.md#milestone-3-hardening-and-contracts)
 
 ## Context
 
-Milestone 1 (`8ab0e12`, Draft PR #24) established reproducible frontend health
-checks, and Milestone 2 (`1a37691`, Draft PR #25) enabled offline API startup
+Milestone 1 (`8ab0e12`, PR #24) established reproducible frontend health
+checks, and Milestone 2 (`1a37691`, PR #25) enabled offline API startup
 with explicit readiness. Code and claim review before Milestone 3 found six
 contract and configuration gaps where permissive defaults or heuristic outputs
 created misleading API behavior, host-header risk, or silent artifact drift.

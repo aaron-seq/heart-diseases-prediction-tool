@@ -6,13 +6,14 @@ versioned GitHub Release has been published yet.
 
 ## [Unreleased]
 
-Changes below sit across the stacked, unmerged draft PRs (`#24` → `#25` → `#30`)
-targeting `main`.
+Changes below were merged into `main` on 2027-01-01 in PRs `#24`, `#25`, and
+`#30`.
 
 ### Added
 - **OSS readiness & community files (PR `#30`):** `SECURITY.md`,
-  `CODE_OF_CONDUCT.md`, `CHANGELOG.md`, `.github/dependabot.yml` (weekly
-  updates with 7-day cooldown: `github-actions`/`npm` grouped, `pip` ungrouped),
+  `CODE_OF_CONDUCT.md`, `CHANGELOG.md`, `.github/dependabot.yml` (monthly
+  updates with 7-day cooldown, at most 2 open PRs per area, legacy ML files
+  excluded),
   `.github/ISSUE_TEMPLATE/` YAML forms
   (`bug_report.yml`, `feature_request.yml`, `config.yml`), and
   `.github/PULL_REQUEST_TEMPLATE.md`.

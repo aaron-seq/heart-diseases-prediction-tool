@@ -63,8 +63,8 @@ Related context: [USERS.md](USERS.md) · [LANDSCAPE.md](LANDSCAPE.md) ·
 
 | Horizon | Scope | Issues / milestones |
 | --- | --- | --- |
-| **Review** | M1 frontend probe (`8ab0e12`, Draft PR #24) and M2 offline API startup (`1a37691`, Draft PR #25) | Milestones 1–2 |
-| **Now (M3)** | Security, config, contract, notebook, container, CI (`main` pushes + all PRs), community health files, dead-code/Tailwind cleanup, ESLint 10 (`#23`), and README overhaul on `fix/milestone-3-hardening-contracts` ([Draft PR #30](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/30)) | `#1, #8, #9, #10, #15, #18, #23, #26, #27` ([Milestone 3](https://github.com/aaron-seq/heart-diseases-prediction-tool/milestone/3)) |
+| **Done (merged 2027-01-01)** | M1 frontend probe (`8ab0e12`, PR #24) and M2 offline API startup (`1a37691`, PR #25) | Milestones 1–2 (`#5`, `#12`) |
+| **Done (M3, merged 2027-01-01)** | Security, config, contract, notebook, container, CI (`main` pushes + all PRs), community health files, dead-code/Tailwind cleanup, ESLint 10 (`#23`), and README overhaul in [PR #30](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/30) | Closed: `#1, #8, #15, #23, #26, #27`. Still open: `#9, #10, #18` ([Milestone 3](https://github.com/aaron-seq/heart-diseases-prediction-tool/milestone/3)) |
 | **Next** | Spike leak-free `scikit-learn` + `skops` baseline (`FEAT-003`); resolve ML dependency stack (`#4`), real-model API contract (`#7`), Docker runtime (`#9`), held-out evaluation (`#6`), and license (`#22`) | `#4, #6, #7, #9, #22, #28` |
 | **Later** | Consider interactive synthetic-example research prediction form UI (`FEAT-001`) only after verified model/API contracts and explicit owner sign-off | `#29` |
 
