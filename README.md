@@ -196,9 +196,9 @@ sequenceDiagram
 heart-diseases-prediction-tool/
 ├── .github/
 │   ├── ISSUE_TEMPLATE/             # YAML bug & feature forms + config.yml
-│   ├── workflows/                  # api-startup.yml, model-baseline.yml (backend changes) & ci.yml (manual legacy ML)
+│   ├── workflows/                  # api-startup.yml, model-baseline.yml (backend changes) & ci.yml
 │   ├── PULL_REQUEST_TEMPLATE.md
-│   └── dependabot.yml              # Monthly updates, at most 2 open PRs per area; legacy ML files excluded
+│   └── dependabot.yml              # Monthly updates, at most 2 open PRs per area
 ├── backend/
 │   ├── app/
 │   │   ├── api/endpoints/          # health.py (/health, /ready, /live) & prediction.py
@@ -211,10 +211,9 @@ heart-diseases-prediction-tool/
 │   ├── scripts/                    # train_baseline.py (offline training, never run by the API)
 │   ├── tests/                      # 108 API-only tests, 21 model pipeline tests + smoke_api.py
 │   ├── Dockerfile                  # Multi-stage non-root API-only image
-│   ├── docker-compose.yml          # API service (non-root, :ro models, cap_drop: ALL) + optional mlflow profile
+│   ├── docker-compose.yml          # API service (non-root, :ro models, cap_drop: ALL)
 │   ├── requirements-api*.{in,txt}  # Hash-locked API-only & test environments (0 pip-audit alerts)
-│   ├── requirements-ml.{in,txt}    # Hash-locked scikit-learn add-on for training and serving
-│   └── requirements*.txt           # Legacy unhashed ML manifests (known CVEs; tracked in #4)
+│   └── requirements-ml.{in,txt}    # Hash-locked scikit-learn add-on for training and serving
 ├── frontend/
 │   ├── src/
 │   │   ├── services/api.ts         # Origin validator, error formatter, health client
@@ -251,7 +250,7 @@ Snapshot as of `2026-12-24` (full citations in [docs/product/LANDSCAPE.md](docs/
 | Live web prediction UI | **No** (health probe only; `#29` Later) | Streamlit | React | External calculators |
 | Non-clinical framing & empty advice `[]` | **Yes** | Not audited | Verbatim disclaimer | Clinical guidance |
 
-Open gaps not closed by PR `#30`: `#4` (legacy ML CVEs), `#6` (evaluation/`cp` review), `#7` (real-model contract), `#9` (Docker runtime unverified locally). [PR #24](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/24), [PR #25](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/25), and [PR #30](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/30) were merged on 2027-01-01.
+Open gaps: `#6` (chest pain codes), `#9` (Docker runtime unverified locally). [PR #24](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/24), [PR #25](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/25), and [PR #30](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/30) were merged on 2027-01-01.
 
 <p align="right"><a href="#top">↑ Back to top</a></p>
 
@@ -267,8 +266,8 @@ Open gaps not closed by PR `#30`: `#4` (legacy ML CVEs), `#6` (evaluation/`cp` r
 - **API returns HTTP `413`:** request bodies are limited to 64 KiB; a complete `/predict` payload is under 1 KiB. A `422` lists at most 20 validation errors.
 - **API returns `degraded` (`200`) / `503` on `/ready` and `/predict`:** expected in API-only mode. Follow step 4 of the Quick Start to train a model. If you did, the log names what did not match; train again after any scikit-learn update.
 - **`npm audit --audit-level=moderate` reports `0` vulnerabilities:** upgraded from EOL ESLint 8 / `@typescript-eslint` v6 to ESLint 10 flat config (`eslint@10.17.0`, `typescript-eslint@8.79.0`, `minimatch@11.0.31`) in PR `#30` ([#23](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/23)).
-- **Legacy ML manifests (`backend/requirements.txt`, `backend/requirements-runtime.txt`):** unpinned/vulnerable packages **not** installed by API-only startup or CI. Canonical scan counts live in [docs/engineering-evidence.md](docs/engineering-evidence.md#legacy-ml-dependency-scans) (`#4`).
-- **Notebook unexecuted (`null` outputs) & `cp` reversal caveat:** held-out evaluation and calibration remain open (`#6`, `#7`). `major_vessels_colored` accepts `0`–`3` matching observed UCI Cleveland data; nominal `cp` labels in `ml_service.py` are unchanged pending owner review of preprint [`arXiv:2611.33248`](https://arxiv.org/abs/2611.33248) (Nov 2026).
+- **Running the notebook:** open it in Colab from its badge, or install its packages in a separate environment with `python -m pip install tensorflow scikit-learn pandas matplotlib seaborn shap ipywidgets jupyter`. The versions are not pinned or tested here, and the API and CI never install them.
+- **Notebook unexecuted (`null` outputs) & `cp` reversal caveat:** it has not been run from start to end (`#10`), and the chest pain codes are an open question (`#6`). `major_vessels_colored` accepts `0`–`3` matching observed UCI Cleveland data; nominal `cp` labels in `ml_service.py` are unchanged pending owner review of preprint [`arXiv:2611.33248`](https://arxiv.org/abs/2611.33248) (Nov 2026).
 - **Non-clinical outputs:** `lifestyle_recommendations` and `medical_recommendations` return `[]`; `explain_prediction` is accepted for compatibility but has no effect.
 - **Docker runtime unverified locally (`#9`) & partial security posture:** no Docker daemon was available locally. No claim is made that the repository is secure, vulnerability-free, compliant, production-ready, or clinically validated.
 
@@ -279,7 +278,7 @@ Open gaps not closed by PR `#30`: `#4` (legacy ML CVEs), `#6` (evaluation/`cp` r
 
 - **Done (merged 2027-01-01):** [PR #24](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/24) (M1 frontend, `#5`), [PR #25](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/25) (M2 API startup, `#12`), and [PR #30](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/30) (M3 hardening, cleanup, OSS readiness).
 - **Done (2027-01-02):** [#28](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/28) (small scikit-learn model, trained and served in CI).
-- **Next:** [#4](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/4) (legacy ML CVEs), [#6](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/6) (evaluation & `cp` review), [#7](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/7) (real-model contract), [#9](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/9) (Docker runtime).
+- **Next:** [#6](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/6) (chest pain codes), [#10](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/10) (notebook), [#9](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/9) (Docker runtime).
 - **Later:** [#29](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/29) (synthetic-example research prediction form UI — gated on verified model contract and owner approval).
 
 </details>

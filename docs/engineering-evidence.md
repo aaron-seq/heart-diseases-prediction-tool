@@ -85,7 +85,8 @@ Tool: `pip-audit 2.10.1 --no-deps --disable-pip`.
 | `backend/requirements.txt` | 19/21 exact-pinned subset (`numpy` & `protobuf` unpinned ranges skipped) | 154 raw / 80 unique IDs / 78 unique CVEs (incl. `mlflow==2.8.1`: 68 unique IDs / 67 CVEs; `python-multipart==0.0.6`: 8 CVEs) |
 
 These manifests are **not** installed by API-only startup or `.github/workflows/api-startup.yml`,
-and are skipped in Trivy CI until `#4` resolves them.
+and are skipped in Trivy CI until `#4` resolves them. Both files were removed on
+2027-01-02, and Trivy now scans the whole repository.
 
 ### Frontend results (Windows x64, Node v22.18.0, npm 11.6.2, Vite 6.4.6, Playwright 1.64.1)
 

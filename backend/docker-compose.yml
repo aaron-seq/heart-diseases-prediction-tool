@@ -28,22 +28,3 @@ services:
       timeout: 10s
       retries: 3
     restart: unless-stopped
-
-  # Optional local-dev only: installs unpinned mlflow at container startup.
-  # Enable with: docker compose --profile mlflow up
-  mlflow:
-    profiles: ["mlflow"]
-    image: python:3.11-slim
-    command: >
-      bash -c "pip install --no-cache-dir mlflow &&
-               mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:////mlflow/mlflow.db --default-artifact-root /mlruns"
-    ports:
-      - "127.0.0.1:5000:5000"
-    volumes:
-      - ./mlruns:/mlruns
-      - mlflow-data:/mlflow
-    environment:
-      - MLFLOW_BACKEND_STORE_URI=sqlite:////mlflow/mlflow.db
-
-volumes:
-  mlflow-data:

@@ -55,15 +55,6 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 2
-    # Legacy ML manifests: no CI job installs them, so a passing check proves
-    # nothing. Remove these lines when #4 is settled.
-    exclude-paths:
-      # GitHub's docs read these paths from `directory`, its code from the repository
-      # root, so both forms are listed.
-      - "requirements.txt"
-      - "requirements-runtime.txt"
-      - "backend/requirements.txt"
-      - "backend/requirements-runtime.txt"
     # Before merging a pip update, rebuild the requirements-api*.txt and
-    # requirements-ml.txt locks with the commands in docs/engineering-evidence.md. Dependabot's own lock files
-    # leave out the Windows-only packages.
+    # requirements-ml.txt locks with the commands in docs/engineering-evidence.md.
+    # Dependabot's own lock files leave out the Windows-only packages.

@@ -45,17 +45,9 @@ class ApplicationSettings(BaseSettings):
 
     # ML Model Settings
     model_path: str = "models/saved_models"
-    data_url: str = (
-        "https://archive.ics.uci.edu/ml/machine-learning-databases/"
-        "heart-disease/processed.cleveland.data"
-    )
 
     # Database Settings
     database_url: str = "sqlite:///./app.db"
-
-    # MLflow Settings
-    mlflow_tracking_uri: str = "./mlruns"
-    mlflow_experiment_name: str = "heart-disease-prediction"
 
     # Security Settings
     secret_key: str = ""

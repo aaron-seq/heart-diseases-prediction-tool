@@ -49,8 +49,6 @@ htmlcov/
 .ruff_cache/
 .mypy_cache/
 requirements-api-test.*
-requirements.txt
-requirements-runtime.txt
 requirements-api.in
 examples/
 
