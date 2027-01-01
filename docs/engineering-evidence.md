@@ -132,7 +132,7 @@ passed **10/10** independent probes.
 - URL: `https://archive.ics.uci.edu/ml/machine-learning-databases/heart-disease/processed.cleveland.data` (`DOI: 10.24432/C52P4X`, CC BY 4.0, Detrano et al. 1989).
 - Size: 18,461 bytes; SHA-256 `a74b7efa387bc9d108d7d0115d831fe9b414b29ae7124f331b622b4efa0427c8`.
 - 303 rows (`sex`: 97 F / 206 M; `ca`: `0`:176, `1`:65, `2`:38, `3`:20, `?`:4 — zero `4`s; `thal`: `3`:166, `6`:18, `7`:117, `?`:2).
-- Empirical `cp` disease rates (`num > 0`): `cp=1.0`: 30.4% (`n=23`), `cp=2.0`: 18.0% (`n=50`), `cp=3.0`: 20.9% (`n=86`), `cp=4.0`: 72.9% (`n=144`) — consistent with non-peer-reviewed preprint [`arXiv:2611.33248`](https://arxiv.org/abs/2611.33248) (Nov 2026). `ml_service.py:137-145` `cp` mapping was **not** flipped pending explicit owner decision.
+- Empirical `cp` disease rates (`num > 0`): `cp=1.0`: 30.4% (`n=23`), `cp=2.0`: 18.0% (`n=50`), `cp=3.0`: 20.9% (`n=86`), `cp=4.0`: 72.9% (`n=144`) — consistent with non-peer-reviewed preprint [`arXiv:2611.33248`](https://arxiv.org/abs/2611.33248) (Nov 2026). The `cp` mapping was left alone at this check and reversed on 2027-01-02 ([ADR 0003](adr/0003-chest-pain-codes.md)).
 
 ### Deliberately untested / out-of-scope areas
 

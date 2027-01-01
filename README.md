@@ -69,7 +69,7 @@ python -m scripts.train_baseline
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Training downloads about 18 KB from UCI, takes a few seconds, and prints its scores. `/api/v1/ready` then returns `200`, and `/api/v1/predict` accepts [`examples/prediction-request.json`](backend/examples/prediction-request.json). The scores come from 303 patient records from the 1980s, so they say nothing about how well it would work for anyone today. The dataset's chest pain codes may also be labeled in reverse, which would change what `chest_pain_type` means here ([#6](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/6)).
+Training downloads about 18 KB from UCI, takes a few seconds, and prints its scores. `/api/v1/ready` then returns `200`, and `/api/v1/predict` accepts [`examples/prediction-request.json`](backend/examples/prediction-request.json). The scores come from 303 patient records from the 1980s, so they say nothing about how well it would work for anyone today. UCI's documentation lists the chest pain codes in reverse order, so the API uses the order that the recorded symptoms support ([ADR 0003](docs/adr/0003-chest-pain-codes.md)).
 
 Without ML packages or model artifacts, `/api/v1/health` returns HTTP `200` with `status: "degraded"` (startup never trains a model or downloads data), while `/api/v1/ready` and valid `/api/v1/predict` calls return HTTP `503`. Representative response shape:
 
@@ -223,7 +223,7 @@ heart-diseases-prediction-tool/
 │   ├── tests/                      # 18 Playwright production-bundle tests + mock server.mjs
 │   └── vercel.json                 # Static security headers (CSP pending #29)
 ├── docs/
-│   ├── adr/                        # 0001-m3-security-and-contract-hardening.md
+│   ├── adr/                        # Architecture decision records
 │   ├── product/                    # PRODUCT, USERS, LANDSCAPE, GAP-AUDIT, DECISIONS, PROJECT-STATUS
 │   ├── security/THREAT-MODEL.md    # Publication-safe threat register & domain matrix
 │   └── engineering-evidence.md     # Canonical test outputs, CVE scans, UCI check, cleanup metrics
@@ -250,7 +250,7 @@ Snapshot as of `2026-12-24` (full citations in [docs/product/LANDSCAPE.md](docs/
 | Live web prediction UI | **No** (health probe only; `#29` Later) | Streamlit | React | External calculators |
 | Non-clinical framing & empty advice `[]` | **Yes** | Not audited | Verbatim disclaimer | Clinical guidance |
 
-Open gaps: `#6` (chest pain codes), `#9` (Docker runtime unverified locally). [PR #24](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/24), [PR #25](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/25), and [PR #30](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/30) were merged on 2027-01-01.
+Open gaps: `#9` (Docker runtime unverified locally). [PR #24](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/24), [PR #25](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/25), and [PR #30](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/30) were merged on 2027-01-01.
 
 <p align="right"><a href="#top">↑ Back to top</a></p>
 
@@ -267,7 +267,7 @@ Open gaps: `#6` (chest pain codes), `#9` (Docker runtime unverified locally). [P
 - **API returns `degraded` (`200`) / `503` on `/ready` and `/predict`:** expected in API-only mode. Follow step 4 of the Quick Start to train a model. If you did, the log names what did not match; train again after any scikit-learn update.
 - **`npm audit --audit-level=moderate` reports `0` vulnerabilities:** upgraded from EOL ESLint 8 / `@typescript-eslint` v6 to ESLint 10 flat config (`eslint@10.17.0`, `typescript-eslint@8.79.0`, `minimatch@11.0.31`) in PR `#30` ([#23](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/23)).
 - **Running the notebook:** open it in Colab from its badge, or install its packages in a separate environment with `python -m pip install tensorflow scikit-learn pandas matplotlib seaborn shap ipywidgets jupyter`. The versions are not pinned or tested here, and the API and CI never install them.
-- **Notebook unexecuted (`null` outputs) & `cp` reversal caveat:** it has not been run from start to end (`#10`), and the chest pain codes are an open question (`#6`). `major_vessels_colored` accepts `0`–`3` matching observed UCI Cleveland data; nominal `cp` labels in `ml_service.py` are unchanged pending owner review of preprint [`arXiv:2611.33248`](https://arxiv.org/abs/2611.33248) (Nov 2026).
+- **Notebook unexecuted (`null` outputs):** it has not been run from start to end (`#10`). `major_vessels_colored` accepts `0`–`3` matching observed UCI Cleveland data; `chest_pain_type` uses the reverse of UCI's documented `cp` labels ([ADR 0003](docs/adr/0003-chest-pain-codes.md)), which UCI has not confirmed.
 - **Non-clinical outputs:** `lifestyle_recommendations` and `medical_recommendations` return `[]`; `explain_prediction` is accepted for compatibility but has no effect.
 - **Docker runtime unverified locally (`#9`) & partial security posture:** no Docker daemon was available locally. No claim is made that the repository is secure, vulnerability-free, compliant, production-ready, or clinically validated.
 
@@ -278,7 +278,7 @@ Open gaps: `#6` (chest pain codes), `#9` (Docker runtime unverified locally). [P
 
 - **Done (merged 2027-01-01):** [PR #24](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/24) (M1 frontend, `#5`), [PR #25](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/25) (M2 API startup, `#12`), and [PR #30](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/30) (M3 hardening, cleanup, OSS readiness).
 - **Done (2027-01-02):** [#28](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/28) (small scikit-learn model, trained and served in CI).
-- **Next:** [#6](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/6) (chest pain codes), [#10](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/10) (notebook), [#9](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/9) (Docker runtime).
+- **Next:** [#10](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/10) (notebook), [#9](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/9) (Docker runtime).
 - **Later:** [#29](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/29) (synthetic-example research prediction form UI — gated on verified model contract and owner approval).
 
 </details>
@@ -302,6 +302,8 @@ Open gaps: `#6` (chest pain codes), `#9` (Docker runtime unverified locally). [P
 | [docs/product/GAP-AUDIT.md](docs/product/GAP-AUDIT.md) | Summary of audited claims and gaps |
 | [docs/product/DECISIONS.md](docs/product/DECISIONS.md) | Feature tribunal records and owner decisions |
 | [docs/adr/0001-m3-security-and-contract-hardening.md](docs/adr/0001-m3-security-and-contract-hardening.md) | Six one-way-door architecture decisions |
+| [docs/adr/0002-scikit-learn-baseline.md](docs/adr/0002-scikit-learn-baseline.md) | Why the model is a small scikit-learn pipeline |
+| [docs/adr/0003-chest-pain-codes.md](docs/adr/0003-chest-pain-codes.md) | Why the chest pain labels are reversed |
 | [docs/security/THREAT-MODEL.md](docs/security/THREAT-MODEL.md) | Publication-safe threat register and domain coverage matrix |
 | [docs/engineering-evidence.md](docs/engineering-evidence.md) | Canonical test runs, cleanup metrics, CVEs, UCI Cleveland check |
 

@@ -66,8 +66,8 @@ python -m scripts.train_baseline --output /tmp/baseline
 ```
 
 The tests train on made-up rows. Report scores only from a run on the UCI data,
-and name the run. The open question about the chest pain codes is in
-[#6](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/6).
+and name the run. The chest pain codes run in the opposite
+order to UCI's documentation; see [ADR 0003](docs/adr/0003-chest-pain-codes.md).
 
 Regenerate API hash locks from their `.in` files using the `pip-tools` commands
 in [docs/engineering-evidence.md](docs/engineering-evidence.md#api-startup-milestone).

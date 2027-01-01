@@ -32,8 +32,8 @@ best and needed 11 packages.
 - Updating scikit-learn means training again.
 - The Docker image still installs only the API packages, so it stays without a
   model until `#9` is picked up.
-- The results describe one small dataset from the 1980s. They are not clinical evidence,
-  and the chest pain code question in `#6` is still open.
+- The results describe one small dataset from the 1980s. They are not clinical evidence.
+  The chest pain codes are covered by [ADR 0003](0003-chest-pain-codes.md).
 
 ## Rollback
 

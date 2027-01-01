@@ -63,6 +63,6 @@ defaults, or wire behavior in a way that callers or older artifacts may observe.
 
 ## Not decided in this ADR
 
-- Flipping `cp` label-to-integer mappings in `ml_service.py:137-145` remains deferred pending owner review of [`arXiv:2611.33248`](https://arxiv.org/abs/2611.33248) (Nov 2026).
+- The `cp` label-to-integer mapping was decided later, in `#6`: reversed, 2027-01-02. See [ADR 0003](0003-chest-pain-codes.md).
 - The repository code license was decided later, in `#22`: Apache-2.0, 2027-01-02.
 - Migrating from Keras/`joblib` to `scikit-learn`/`skops` was decided later, in `#28` ([ADR 0002](0002-scikit-learn-baseline.md)).

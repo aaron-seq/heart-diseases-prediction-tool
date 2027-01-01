@@ -83,7 +83,7 @@ flowchart LR
 | `18.8` | Dependency & supply-chain security | **Partial** | API-only locks & full frontend `npm audit --audit-level=moderate` clean (`0` alerts); legacy ML manifests removed |
 | `18.9` | Container & infrastructure security | **Not run** | Templates hardened; Docker daemon unavailable locally (`#9`); `actionlint`/`zizmor`/local Trivy unavailable |
 | `18.10` | CI/CD & repository governance | **Partial** | SHA-pinned `contents: read` workflows; branch protection HTTP 404; Dependabot version updates on |
-| `18.11` | ML/AI & data integrity | **Partial** | Split-first, explicit categoricals, SHA-256 dataset fetch, and a baseline scored by repeated cross-validation in CI; no outside validation or `cp` sign-off (`#6`) |
+| `18.11` | ML/AI & data integrity | **Partial** | Split-first, explicit categoricals, SHA-256 dataset fetch, and a baseline scored by repeated cross-validation in CI; no outside validation |
 | `18.12` | Privacy, safety & regulatory boundary | **Partial** | Non-clinical framing & empty advice `[]`; no real patient data processed; Apache-2.0 license |
 
 ## Security standard references (accessed 2026-12-23 and 2026-11-04 baseline)

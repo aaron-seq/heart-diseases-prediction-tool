@@ -192,8 +192,8 @@ def test_api_prediction_matches_the_training_pipeline(
             trusted=list(baseline.TRUSTED_TYPES),
         )
         rows = {
-            "typical_angina": [55, 1, 1, 130, 245, 0, 0, 150, 0, 1.0, 1, 0, 3],
-            "asymptomatic": [55, 1, 4, 130, 245, 0, 0, 150, 0, 1.0, 1, 3, 7],
+            "typical_angina": [55, 1, 4, 130, 245, 0, 0, 150, 0, 1.0, 1, 0, 3],
+            "asymptomatic": [55, 1, 1, 130, 245, 0, 0, 150, 0, 1.0, 1, 3, 7],
         }
         flags = set()
         for chest_pain_type, row in rows.items():

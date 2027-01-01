@@ -47,10 +47,9 @@ repository owner. Technical one-way-door records are in
 | --- | --- | --- | --- |
 | `#22` — Licensing & redistribution | 2026-11-04 | Explicitly keep repository code licensing **unresolved** pending redistribution evidence. No license file added; no grant or consent inferred. | Owner decision recorded in [issue #22](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/22) |
 | `#22` — Licensing & redistribution | 2027-01-02 | License the repository under **Apache-2.0**, replacing the 2026-11-04 decision. Packt (MIT) and UCI (CC BY 4.0) are credited in [`NOTICE`](../../NOTICE). | Owner decision, recorded in the pull request that adds [`LICENSE`](../../LICENSE) |
-
 | `#28` — Small model | 2027-01-02 | **Build** the scikit-learn logistic regression baseline and give up the planned backend neural network with its SHAP explanations. | Owner decision, recorded in the pull request that adds `backend/app/models/logistic_baseline.py` |
+| `#6` — Chest pain codes | 2027-01-02 | **Reverse** the `chest_pain_type` mapping, so `typical_angina` is `cp=4` and `asymptomatic` is `cp=1`. | Owner decision, recorded in [ADR 0003](../adr/0003-chest-pain-codes.md) |
 
 ## Deferred decisions
 
-- **`cp` mapping in `ml_service.py:137-145`:** Empirical UCI Cleveland check (2026-12-24) aligns with preprint [`arXiv:2611.33248`](https://arxiv.org/abs/2611.33248), but label-to-integer mapping is unchanged until an explicit owner decision reviews downstream training/compatibility impacts.
 - **Branch protection / Dependabot / secret scanning:** Disabled/404 on GitHub as of 2026-12-24; enabling repository settings requires maintainer action outside this branch.
