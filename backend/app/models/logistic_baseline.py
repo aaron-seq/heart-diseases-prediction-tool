@@ -8,6 +8,7 @@ import hashlib
 import hmac
 import io
 import json
+import math
 import os
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -30,6 +31,7 @@ METADATA_FILENAME = "model_metadata.json"
 PREPROCESSING_VERSION = "3.0.0-sklearn-pipeline"
 MAX_MODEL_BYTES = 5 * 1024 * 1024
 MAX_UNPACKED_BYTES = 20 * 1024 * 1024
+MAX_ARCHIVE_MEMBERS = 64
 MAX_METADATA_BYTES = 64 * 1024
 
 # Column order of the UCI Cleveland file. Training and serving both use it.
@@ -110,6 +112,10 @@ def _read_limited(path: Path, limit: int) -> bytes:
     return content
 
 
+def _reject_json_constant(token: str) -> None:
+    raise ValueError(f"Non-standard JSON constant not allowed in metadata: {token}")
+
+
 class LogisticBaselinePredictor:
     """Load a trained baseline and score one record at a time. It never trains."""
 
@@ -129,7 +135,8 @@ class LogisticBaselinePredictor:
         directory = Path(self.model_directory)
 
         metadata = json.loads(
-            _read_limited(directory / METADATA_FILENAME, MAX_METADATA_BYTES)
+            _read_limited(directory / METADATA_FILENAME, MAX_METADATA_BYTES),
+            parse_constant=_reject_json_constant,
         )
         if not isinstance(metadata, dict):
             raise ValueError("Model metadata must be a JSON object")
@@ -153,7 +160,10 @@ class LogisticBaselinePredictor:
             raise ValueError("Model file SHA-256 mismatch")
 
         with zipfile.ZipFile(io.BytesIO(payload)) as archive:
-            unpacked = sum(entry.file_size for entry in archive.infolist())
+            members = archive.infolist()
+            if len(members) > MAX_ARCHIVE_MEMBERS:
+                raise ValueError("Model archive contains too many members")
+            unpacked = sum(entry.file_size for entry in members)
         if unpacked > MAX_UNPACKED_BYTES:
             raise ValueError("Model file is too large once unpacked")
         pipeline = sio.loads(payload, trusted=list(TRUSTED_TYPES))
@@ -174,7 +184,13 @@ class LogisticBaselinePredictor:
         """Score one record. Values are looked up by name, so input order is irrelevant."""
         if self.pipeline is None:
             raise ValueError("Model not loaded")
-        row = np.array([[float(patient_data[name]) for name in FEATURE_NAMES]])
+        values = []
+        for name in FEATURE_NAMES:
+            value = float(patient_data[name])
+            if not math.isfinite(value):
+                raise ValueError(f"Feature {name!r} must be finite")
+            values.append(value)
+        row = np.array([values])
         probability = float(self.pipeline.predict_proba(row)[0, 1])
         return {
             "has_heart_disease_risk": probability > RISK_DECISION_THRESHOLD,

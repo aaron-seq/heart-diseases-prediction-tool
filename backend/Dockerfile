@@ -1,5 +1,5 @@
 # Multi-stage build for optimized API-only production image
-# Note: Prediction/readiness stay degraded (503) until issues #4/#7 supply real artifacts.
+# Note: API-only image; requirements-ml.txt is omitted by design, so prediction/readiness stay degraded (503) unless an ML runtime and valid artifacts are supplied.
 FROM python:3.11-slim AS builder
 
 WORKDIR /build

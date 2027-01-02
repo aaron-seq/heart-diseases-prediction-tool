@@ -1,6 +1,6 @@
 """
 FastAPI application main module.
-Heart Disease Prediction API with advanced ML capabilities.
+Heart Disease Prediction API (non-clinical research prototype).
 """
 
 from contextlib import asynccontextmanager

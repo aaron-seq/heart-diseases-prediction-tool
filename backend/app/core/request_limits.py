@@ -18,11 +18,32 @@ class RequestBodyLimitMiddleware:
             await self.app(scope, receive, send)
             return
 
+        content_lengths = []
         for name, value in scope["headers"]:
-            if name == b"content-length" and value.isdigit():
-                if int(value) > self.max_bytes:
-                    await self._reject(scope, receive, send)
+            if name == b"content-length":
+                if not value or len(value) > 10 or not value.isdigit():
+                    await self._reject(
+                        scope,
+                        receive,
+                        send,
+                        status_code=400,
+                        detail="Invalid Content-Length header",
+                    )
                     return
+                content_lengths.append(int(value))
+
+        if len(set(content_lengths)) > 1:
+            await self._reject(
+                scope,
+                receive,
+                send,
+                status_code=400,
+                detail="Conflicting Content-Length headers",
+            )
+            return
+        if content_lengths and content_lengths[0] > self.max_bytes:
+            await self._reject(scope, receive, send)
+            return
 
         # Buffering is bounded by max_bytes, and lets chunked bodies get a clean 413.
         body = bytearray()
@@ -31,10 +52,11 @@ class RequestBodyLimitMiddleware:
             message = await receive()
             if message["type"] == "http.disconnect":
                 return
-            body += message.get("body", b"")
-            if len(body) > self.max_bytes:
+            chunk = message.get("body", b"")
+            if len(body) + len(chunk) > self.max_bytes:
                 await self._reject(scope, receive, send)
                 return
+            body += chunk
             more_body = message.get("more_body", False)
 
         replayed = False
@@ -49,8 +71,12 @@ class RequestBodyLimitMiddleware:
         await self.app(scope, replay, send)
 
     @staticmethod
-    async def _reject(scope, receive, send):
-        response = JSONResponse(
-            status_code=413, content={"detail": "Request body too large"}
-        )
+    async def _reject(
+        scope,
+        receive,
+        send,
+        status_code: int = 413,
+        detail: str = "Request body too large",
+    ):
+        response = JSONResponse(status_code=status_code, content={"detail": detail})
         await response(scope, receive, send)

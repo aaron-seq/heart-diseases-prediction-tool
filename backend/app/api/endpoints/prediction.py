@@ -87,7 +87,7 @@ async def predict_heart_disease_risk(
 )
 async def get_model_health_status() -> ModelHealthStatus:
     """
-    Get comprehensive model health and performance information.
+    Get model health and performance information.
     
     Returns:
         Model health status including version, accuracy, and performance metrics
