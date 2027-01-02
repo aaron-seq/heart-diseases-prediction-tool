@@ -22,7 +22,7 @@
 
 ## Non-clinical framing & confidentiality
 
-<!-- Confirm this PR preserves educational/non-clinical framing and contains no secrets, .env values, model artifacts, real patient data, logs, browser traces, or confidential security details (use private draft security advisories for vulnerabilities). -->
+<!-- Confirm this PR preserves educational/non-clinical framing and contains no secrets, .env values, model artifacts, real patient data, logs, browser traces, or confidential security details (for vulnerabilities, use Private Vulnerability Reporting / draft security advisories when enabled; otherwise follow SECURITY.md and do not disclose details publicly). -->
 
 ## Rollback note
 

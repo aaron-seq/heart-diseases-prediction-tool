@@ -6,7 +6,7 @@ body:
       value: |
         This repository is an educational, non-clinical demonstration project — not a medical device.
         **Safety reminder:** Do not paste secrets, `.env` values, API keys, or real patient data in this issue.
-        Report security vulnerabilities privately via repository security advisories, not public issues.
+        Do not disclose security vulnerabilities in public issues: use Private Vulnerability Reporting / draft security advisories when enabled; otherwise follow `SECURITY.md` (request a private channel without naming affected endpoints, payloads, or reproduction steps).
 
   - type: textarea
     id: summary

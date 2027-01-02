@@ -52,6 +52,10 @@ requirements-api-test.*
 requirements-api.in
 examples/
 
+# ML training / scripts (not included in API-only image)
+requirements-ml.*
+scripts/
+
 # Models and data (mount separately in production)
 models/saved_models/*
 !models/saved_models/.gitkeep

@@ -1,8 +1,8 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Security vulnerability (private only)
+  - name: Security vulnerability (see SECURITY.md)
     url: https://github.com/aaron-seq/heart-diseases-prediction-tool/security/advisories
-    about: Do not post security details in public issues. Use draft repository security advisories.
+    about: Do not open public issues with vulnerability details. Use Private Vulnerability Reporting / Draft Security Advisories if enabled, or see SECURITY.md (if disabled, request a private channel without naming endpoints, payloads, or repro steps).
   - name: Documentation
     url: https://github.com/aaron-seq/heart-diseases-prediction-tool#readme
     about: Read the README for project scope, setup instructions, and known limitations.
