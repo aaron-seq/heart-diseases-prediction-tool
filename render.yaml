@@ -1,6 +1,7 @@
 services:
-  # Backend API Service (API-only hash-locked deploy; prediction/readiness stay
-  # degraded 503 until issues #4 and #7 supply verified model artifacts.)
+  # Backend API Service (API-only hash-locked deploy; requirements-ml.txt is
+  # omitted by design unless configured separately, so prediction/readiness stay
+  # degraded 503 without model artifacts.)
   - type: web
     name: heart-disease-api
     env: python
@@ -39,6 +40,26 @@ services:
       - type: rewrite
         source: /*
         destination: /index.html
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=()
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=63072000; includeSubDomains
+      # Operators may narrow connect-src https: to their exact VITE_API_BASE_URL origin.
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https:; img-src 'self' data:; base-uri 'self'; frame-ancestors 'none'; object-src 'none'"
     envVars:
       - key: VITE_API_BASE_URL
         sync: false # Set this in Render dashboard
