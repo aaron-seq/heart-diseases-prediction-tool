@@ -33,6 +33,10 @@ python -m piptools compile --generate-hashes --strip-extras --no-header --no-emi
 python -m piptools compile --generate-hashes --strip-extras --no-header --no-emit-index-url --no-emit-trusted-host --pip-args=--only-binary=:all: --output-file requirements-api-test.txt requirements-api-test.in
 ```
 
+On Linux and macOS, `pip-tools` drops the Windows-only `colorama` and
+`win32-setctime` entries from both files. Put them back before committing, or
+`pip install --require-hashes` fails on Windows.
+
 ## Milestone 3 hardening and contracts
 
 Date: 2026-12-24 (Asia/Kolkata). Working branch

@@ -43,6 +43,8 @@ Changes below were merged into `main` on 2027-01-01 in PRs `#24`, `#25`, and
   start.
 
 ### Changed
+- **Dependencies:** React and React DOM 19, Vite 8 with its React plugin 6, Starlette
+  1.11.2, and pydantic-settings 2.16.4.
 - **Chest pain labels (`#6`):** `chest_pain_type` now maps to the dataset's codes in the
   opposite order to UCI's documentation, so the same request can return a different
   risk. See `docs/adr/0003-chest-pain-codes.md`.
