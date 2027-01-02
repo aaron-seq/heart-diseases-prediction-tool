@@ -12,6 +12,11 @@ body {
   background: #ffffff;
 }
 
+main {
+  padding: 24px;
+  font-family: system-ui, sans-serif;
+}
+
 button {
   font: inherit;
   cursor: pointer;
