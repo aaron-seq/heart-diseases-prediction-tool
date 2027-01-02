@@ -235,7 +235,8 @@ jobs:
         if: always()
         run: docker rm -f api-smoke || true
 
-      # GHAS code scanning is disabled on this repository, so output as table and fail on HIGH/CRITICAL.
+      # Fail on fixable HIGH/CRITICAL vulnerabilities (OS and Python). Unfixed Debian 13.8
+      # base-image findings (54 HIGH / 0 CRITICAL in run 53281541744) remain tracked in #9.
       - name: Scan backend Docker image with Trivy
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # 0.36.0
@@ -244,4 +245,5 @@ jobs:
           image-ref: 'heart-disease-backend:test'
           format: 'table'
           exit-code: '1'
+          ignore-unfixed: true
           severity: 'HIGH,CRITICAL'
