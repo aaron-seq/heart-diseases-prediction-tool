@@ -128,7 +128,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the canonical verification checklist 
 ```mermaid
 %%{init: {'theme': 'neutral'}}%%
 flowchart LR
-  subgraph Client["Browser (React 18 + Vite)"]
+  subgraph Client["Browser (React 19 + Vite)"]
     UI["Health Probe UI (App.tsx)"]
     API_TS["API Client (api.ts)"]
   end
