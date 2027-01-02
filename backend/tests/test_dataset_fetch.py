@@ -133,6 +133,9 @@ def test_redirect_handler_rejects_bad_targets_and_malformed_port_without_leak():
         "https://archive.ics.uci.edu:8443/data.csv",
         "https://archive.ics.uci.edu:secret/data.csv",
         "https://archive.ics.uci.edu:99999/data.csv",
+        "https://[::1",
+        f"{UCI_CLEVELAND_URL}?token=secret",
+        f"{UCI_CLEVELAND_URL}#frag",
     ):
         with pytest.raises(ValueError, match="Refusing redirect target") as exc_info:
             handler.redirect_request(None, None, 302, "Found", {}, bad_target)
@@ -147,4 +150,5 @@ def test_sanitize_url_for_log_strips_sensitive_parts_and_handles_edge_cases():
     assert cleaned == "https://archive.ics.uci.edu:8443/ab"
     assert _sanitize_url_for_log("https://[::1]:8443/x") == "https://[::1]:8443/x"
     assert "secret" not in _sanitize_url_for_log("https://archive.ics.uci.edu:secret/x")
+    assert _sanitize_url_for_log("https://[::1") == "<invalid-url>"
     assert _sanitize_url_for_log(None) == "<invalid-url>"  # type: ignore[arg-type]

@@ -59,7 +59,7 @@ services:
       # Operators may narrow connect-src https: to their exact VITE_API_BASE_URL origin.
       - path: /*
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https:; img-src 'self' data:; base-uri 'self'; frame-ancestors 'none'; object-src 'none'"
+        value: "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https:; img-src 'self' data:; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; object-src 'none'"
     envVars:
       - key: VITE_API_BASE_URL
         sync: false # Set this in Render dashboard

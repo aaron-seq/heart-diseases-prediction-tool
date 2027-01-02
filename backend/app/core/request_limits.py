@@ -19,8 +19,11 @@ class RequestBodyLimitMiddleware:
             return
 
         content_lengths = []
+        has_transfer_encoding = False
         for name, value in scope["headers"]:
-            if name == b"content-length":
+            if name == b"transfer-encoding":
+                has_transfer_encoding = True
+            elif name == b"content-length":
                 if not value or len(value) > 10 or not value.isdigit():
                     await self._reject(
                         scope,
@@ -32,6 +35,15 @@ class RequestBodyLimitMiddleware:
                     return
                 content_lengths.append(int(value))
 
+        if has_transfer_encoding and content_lengths:
+            await self._reject(
+                scope,
+                receive,
+                send,
+                status_code=400,
+                detail="Conflicting framing headers",
+            )
+            return
         if len(set(content_lengths)) > 1:
             await self._reject(
                 scope,

@@ -7,6 +7,7 @@
 **A non-clinical UCI Cleveland research prototype with an offline-capable FastAPI API, React health-probe UI, and reproducible tabular ML notebook.**
 
 [![API Startup CI](https://github.com/aaron-seq/heart-diseases-prediction-tool/actions/workflows/api-startup.yml/badge.svg?branch=main)](https://github.com/aaron-seq/heart-diseases-prediction-tool/actions/workflows/api-startup.yml)
+[![CI/CD Pipeline](https://github.com/aaron-seq/heart-diseases-prediction-tool/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aaron-seq/heart-diseases-prediction-tool/actions/workflows/ci.yml)
 ![Python 3.11 | 3.13](https://img.shields.io/badge/python-3.11%20%7C%203.13-3776AB?logo=python&logoColor=white)
 ![Node 22 | 24](https://img.shields.io/badge/node-22%20%7C%2024-339933?logo=node.js&logoColor=white)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
@@ -208,8 +209,8 @@ heart-diseases-prediction-tool/
 │   │   ├── utils/                  # dataset_fetch.py (stdlib SSRF/SHA-256)
 │   │   └── main.py                 # App factory, LIFO middleware, sanitized 422/500 handlers
 │   ├── examples/                   # Synthetic prediction-request.json schema fixture
-│   ├── scripts/                    # train_baseline.py (offline training, never run by the API)
-│   ├── tests/                      # 108 API-only tests, 21 model pipeline tests + smoke_api.py
+│   ├── scripts/                    # train_baseline.py (offline training) & check_chest_pain_codes.py
+│   ├── tests/                      # 140 API-only tests, 32 model pipeline tests + smoke_api.py
 │   ├── Dockerfile                  # Multi-stage non-root API-only image
 │   ├── docker-compose.yml          # API service (non-root, :ro models, cap_drop: ALL)
 │   ├── requirements-api*.{in,txt}  # Hash-locked API-only & test environments (0 pip-audit alerts)
@@ -221,7 +222,7 @@ heart-diseases-prediction-tool/
 │   │   ├── App.tsx                 # Health-probe UI with degraded state & disclaimer
 │   │   └── index.css               # Minimal CSS reset (no Tailwind)
 │   ├── tests/                      # 18 Playwright production-bundle tests + mock server.mjs
-│   └── vercel.json                 # Static security headers (CSP pending #29)
+│   └── vercel.json                 # Static security headers incl. baseline CSP & HSTS
 ├── docs/
 │   ├── adr/                        # Architecture decision records
 │   ├── product/                    # PRODUCT, USERS, LANDSCAPE, GAP-AUDIT, DECISIONS, PROJECT-STATUS
@@ -241,7 +242,7 @@ heart-diseases-prediction-tool/
 
 Snapshot as of `2026-12-24` (full citations in [docs/product/LANDSCAPE.md](docs/product/LANDSCAPE.md)):
 
-| Capability | This repo (after PR `#30`) | `Emart29/Heart-Disease-Prediction` | `VikrantKadam028/CardioXAI` | AHA PREVENT |
+| Capability | This repo (`main` `a2f6328`+) | `Emart29/Heart-Disease-Prediction` | `VikrantKadam028/CardioXAI` | AHA PREVENT |
 | --- | --- | --- | --- | --- |
 | Clinical validation / population cohort | **No** (1988 UCI, `n=303`) | No | No (297 rows) | Yes (6.6M adults) |
 | Authoritative code license | Apache-2.0 | MIT | MIT | Published equations |
@@ -250,7 +251,7 @@ Snapshot as of `2026-12-24` (full citations in [docs/product/LANDSCAPE.md](docs/
 | Live web prediction UI | **No** (health probe only; `#29` Later) | Streamlit | React | External calculators |
 | Non-clinical framing & empty advice `[]` | **Yes** | Not audited | Verbatim disclaimer | Clinical guidance |
 
-Open gaps: `#9` (Docker runtime unverified locally). [PR #24](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/24), [PR #25](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/25), and [PR #30](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/30) were merged on 2027-01-01.
+Open gaps: `#9` (Docker runtime), `#10` (notebook execution), `#18` (rate limiting & edge CSP), `#29` (`Later`: prediction form UI). PRs `#24`, `#25`, and `#30` were merged on `2027-01-01`; PRs `#31`–`#33`, `#35`, `#44`–`#47`, and `#49`–`#51` were merged by `2027-01-02`.
 
 <p align="right"><a href="#top">↑ Back to top</a></p>
 
@@ -294,7 +295,7 @@ Open gaps: `#9` (Docker runtime unverified locally). [PR #24](https://github.com
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Setup checks, PR checklist, optional linter install |
 | [SECURITY.md](SECURITY.md) | Supported branches and private vulnerability reporting |
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Participation expectations (Contributor Covenant v2.1 principles) |
-| [CHANGELOG.md](CHANGELOG.md) | Unreleased changes from PRs `#24`, `#25`, and `#30` |
+| [CHANGELOG.md](CHANGELOG.md) | Unreleased changes across PRs `#24`–`#51` and follow-up hardening |
 | [docs/product/PRODUCT.md](docs/product/PRODUCT.md) | Requirements, quality targets, Now/Next/Later roadmap |
 | [docs/product/PROJECT-STATUS.md](docs/product/PROJECT-STATUS.md) | Current checkpoint, merged work, and continuation instructions |
 | [docs/product/USERS.md](docs/product/USERS.md) | Evidence-graded segments, regulatory boundary, open hypotheses |

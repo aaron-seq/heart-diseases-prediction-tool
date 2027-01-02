@@ -127,6 +127,11 @@ def test_allowed_origins_validator_accepts_valid(monkeypatch):
         ["http://localhost"],
         ["localhost:8000"],
         ["localhost/path"],
+        ["localhost\r\n"],
+        ["localhost\t"],
+        ["local\x00host"],
+        ["local\x1bhost"],
+        ["local\x7fhost"],
     ],
 )
 def test_allowed_hosts_validator_rejects_empty_and_wildcard(monkeypatch, hosts):

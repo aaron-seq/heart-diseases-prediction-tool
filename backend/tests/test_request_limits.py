@@ -169,7 +169,28 @@ def test_duplicate_identical_content_length_is_allowed(application_modules):
     assert payload == {"ok": True}
 
 
-def test_oversized_single_chunk_returns_413_without_buffering(
+def test_conflicting_content_length_and_transfer_encoding_returns_400(
+    application_modules,
+):
+    import asyncio
+    from app.core.request_limits import RequestBodyLimitMiddleware
+
+    async def downstream(_scope, _receive, _send):
+        raise AssertionError("downstream must not run")
+
+    middleware = RequestBodyLimitMiddleware(downstream, max_bytes=16)
+    status, payload = asyncio.run(
+        _run_limit_middleware(
+            middleware,
+            [(b"content-length", b"2"), (b"transfer-encoding", b"chunked")],
+            [b"{}"],
+        )
+    )
+    assert status == 400
+    assert payload == {"detail": "Conflicting framing headers"}
+
+
+def test_oversized_chunks_return_413_without_buffering(
     application_modules, monkeypatch
 ):
     import asyncio

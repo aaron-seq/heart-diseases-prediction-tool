@@ -96,6 +96,10 @@ class ApplicationSettings(BaseSettings):
         for host in hosts:
             if not isinstance(host, str):
                 raise ValueError(f"Invalid allowed host: {host!r}")
+            if any(ord(ch) < 32 or ord(ch) == 127 for ch in host):
+                raise ValueError(
+                    f"Allowed host must not contain control characters: {host!r}"
+                )
             cleaned = host.strip()
             if not cleaned:
                 raise ValueError(f"Invalid allowed host: {host!r}")
