@@ -62,15 +62,18 @@ To work on the model, also install its add-on lock. The tests in
 ```sh
 python -m pip install --require-hashes -r requirements-api-test.txt -r requirements-ml.txt
 python -m pytest tests -q
-python -m scripts.train_baseline --output /tmp/baseline
+python -m scripts.train_baseline --output baseline-out
 ```
+(On POSIX shells, `/tmp/baseline` also works.)
 
 The tests train on made-up rows. Report scores only from a run on the UCI data,
 and name the run. The chest pain codes run in the opposite
 order to UCI's documentation; see [ADR 0003](docs/adr/0003-chest-pain-codes.md).
 
 Regenerate API hash locks from their `.in` files using the `pip-tools` commands
-in [docs/engineering-evidence.md](docs/engineering-evidence.md#api-startup-milestone).
+in [docs/engineering-evidence.md](docs/engineering-evidence.md#api-startup-milestone),
+and regenerate `requirements-ml.txt` using the command in
+[Small scikit-learn baseline](docs/engineering-evidence.md#small-scikit-learn-baseline-28-2027-01-02).
 For M3 verification context, see
 [Milestone 3 hardening and contracts](docs/engineering-evidence.md#milestone-3-hardening-and-contracts).
 

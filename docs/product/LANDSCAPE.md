@@ -24,7 +24,7 @@ production readiness.
 
 ## Dated capability matrix (as of 2026-12-24)
 
-| Capability | This repo (`5f9fc45` + polish) | `Emart29/Heart-Disease-Prediction` | `VikrantKadam028/CardioXAI` | AHA PREVENT |
+| Capability | This repo (`main` `a2f6328`+) | `Emart29/Heart-Disease-Prediction` | `VikrantKadam028/CardioXAI` | AHA PREVENT |
 | --- | --- | --- | --- | --- |
 | Clinical validation / population cohort | **No** (1988 UCI, `n=303`) | No | No (297 rows) | Yes (6.6M adults; see erratum) |
 | Authoritative code license | Apache-2.0 | MIT | MIT | Guideline / published equations |

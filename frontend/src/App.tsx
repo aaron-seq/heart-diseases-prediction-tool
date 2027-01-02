@@ -29,7 +29,7 @@ export default function App() {
   }
 
   return (
-    <main style={{ padding: 24, fontFamily: 'system-ui, sans-serif' }}>
+    <main>
       <h1>Heart Disease Research Prototype — API Health Probe</h1>
       <p role="note">
         Non-clinical research prototype for API connectivity checks only. Do not enter real patient data or use for medical diagnosis or treatment.

@@ -1,6 +1,6 @@
 # Product requirements document and roadmap
 
-Status: engineering requirements derived from repository evidence on 2026-12-31
+Status: engineering requirements derived from repository evidence on 2027-01-02
 (Asia/Kolkata). No stakeholder, regulatory, or clinical approval is implied.
 Execution tracking: [Private Project #13](https://github.com/users/aaron-seq/projects/13) ·
 [PROJECT-STATUS.md](PROJECT-STATUS.md).
@@ -27,7 +27,7 @@ Related context: [USERS.md](USERS.md) · [LANDSCAPE.md](LANDSCAPE.md) ·
 | ID | Requirement | Acceptance / current state | Issue(s) |
 | --- | --- | --- | --- |
 | FR-001 | Health probe uses configured API origin or same-origin `/api`; shows pending, `ok`, `degraded`, `error`, and recovery without overlapping requests | Implemented in M1/M3 (`App.tsx` incl. status shape guard at lines 18–20, `api.ts`); 18 Playwright tests pass against synthetic local APIs | `#5`, `#26` |
-| FR-002 | Missing ML dependencies/artifacts, failed reloads, or incomplete metadata leave `/api/v1/health` degraded (200), `/api/v1/ready` and `/api/v1/predict` returning 503, with zero startup training | Implemented in M2/M3 (`ml_service.py`, `main.py`, `logistic_baseline.py`, UTC timestamps in `health.py`); 108 backend tests (incl. `test_dataset_fetch.py`, `test_request_limits.py`) + Uvicorn smoke pass | `#12`, `#26` |
+| FR-002 | Missing ML dependencies/artifacts, failed reloads, or incomplete metadata leave `/api/v1/health` degraded (200), `/api/v1/ready` and `/api/v1/predict` returning 503, with zero startup training | Implemented in M2/M3 (`ml_service.py`, `main.py`, `logistic_baseline.py`, UTC timestamps in `health.py`); 140 API-only tests (172 with ML lock) + Uvicorn smoke pass | `#12`, `#26` |
 | FR-003 | Request validation rejects undeclared keys (`extra="forbid"`), non-finite floats, and `major_vessels_colored > 3`; non-clinical responses return `[]` recommendations and disclose ignored `explain_prediction` | Implemented in M3 (`schemas.py`, `ml_service.py`, optional `explain_prediction?: boolean` in `frontend/src/types/index.ts`); verified via `test_prediction.py` | `#26` |
 | FR-004 | Explicit categorical preprocessing (`PREPROCESSING_VERSION`), `NaN` target rejection, split-first notebook order, verified HTTPS/SHA-256 dataset fetch, seeded SHAP sampling, and continuous-probability ROC-AUC | Implemented in M3 + OSS pass (`logistic_baseline.py`, `Enhanced2025_Heart_Disease_Prediction.ipynb`); notebook unexecuted | `#6`, `#10`, `#26` |
 | FR-005 | Spike a leak-free `scikit-learn` + `skops` serving baseline evaluated on UCI Cleveland before committing to neural-stack locks | Scratch spike completed 2026-12-31 (conditional **Go** on `LogisticRegression(max_iter=1000)`, `skops==0.16.0`, `0` runtime CVEs). Implemented in `logistic_baseline.py` and `scripts/train_baseline.py`; the neural network was removed | `#28` |
@@ -37,8 +37,8 @@ Related context: [USERS.md](USERS.md) · [LANDSCAPE.md](LANDSCAPE.md) ·
 
 | ID | Requirement | Acceptance / current state | Issue(s) |
 | --- | --- | --- | --- |
-| NFR-001 | Clean frontend lockfile install, zero-warning lint, type-check, sourcemap-free build, production-bundle Playwright tests, and `npm audit --audit-level=moderate` | Verified on Node 22.18.0/Windows (CI covers Node 22/24 Linux): ESLint 10 flat config (`0` total vulnerabilities, `200` audited packages) | `#5`, `#23`, `#26` |
-| NFR-002 | Documentation distinguishes tested prototype behavior from unverified ML quality, security, licensing, and clinical claims; zero hype or restricted details | Docs updated 2026-12-31; Apache-2.0 license added 2027-01-02 | `#5`, `#22`, `#26` |
+| NFR-001 | Clean frontend lockfile install, zero-warning lint, type-check, sourcemap-free build, production-bundle Playwright tests, and `npm audit --audit-level=moderate` | Verified on Node 22.18.0/Windows (CI covers Node 22/24 Linux): React 19, Vite 8, ESLint 10 flat config (`189` installed packages via `npm ci`, `0` vulnerabilities across all `npm audit` severities) | `#5`, `#23`, `#26` |
+| NFR-002 | Documentation distinguishes tested prototype behavior from unverified ML quality, security, licensing, and clinical claims; zero hype or restricted details | Docs synced 2027-01-02; Apache-2.0 license added 2027-01-02 | `#5`, `#22`, `#26` |
 | NFR-003 | API-only hash-locked install (`requirements-api*.txt`), `pip check`, Ruff `E9,F`, Black on `tests/`, `pip-audit`, and real loopback Uvicorn smoke | Verified on Python 3.11.9/Windows (CI matrix Python 3.11/3.13); 0 alerts on API-only locks | `#12`, `#26` |
 | NFR-004 | Fail-closed config (`ALLOWED_HOSTS`, `ALLOWED_ORIGINS`, `ENABLE_CREDENTIALS=false`, stdout-default JSON logs with rollback), sanitized 422/500 handlers with baseline security headers, error-type logging (`prediction.py:101`), and non-root container / `sync: false` Render / PR-gated CI templates | Implemented in PR `#30` (`config.py`, `logging.py`, `main.py`, `prediction.py`, `dataset_fetch.py`, `Dockerfile`, `docker-compose.yml`, `render.yaml`, `ci.yml`); Docker runtime unverified locally (`#9`) | `#9`, `#10`, `#15`, `#18`, `#27` |
 | NFR-005 | Legacy ML dependency manifests reconciled or retired before enabling automatic ML tests or unskipping them in Trivy | Retired on 2027-01-02; earlier CVE counts retained in [engineering-evidence.md](../engineering-evidence.md#legacy-ml-dependency-scans) | `#4`, `#27` |
@@ -64,7 +64,7 @@ Related context: [USERS.md](USERS.md) · [LANDSCAPE.md](LANDSCAPE.md) ·
 | --- | --- | --- |
 | **Done (merged 2027-01-01)** | M1 frontend probe (`8ab0e12`, PR #24) and M2 offline API startup (`1a37691`, PR #25) | Milestones 1–2 (`#5`, `#12`) |
 | **Done (M3, merged 2027-01-01)** | Security, config, contract, notebook, container, CI (`main` pushes + all PRs), community health files, dead-code/Tailwind cleanup, ESLint 10 (`#23`), and README overhaul in [PR #30](https://github.com/aaron-seq/heart-diseases-prediction-tool/pull/30) | Closed: `#1, #8, #15, #23, #26, #27`. Still open: `#9, #10, #18` ([Milestone 3](https://github.com/aaron-seq/heart-diseases-prediction-tool/milestone/3)) |
-| **Next** | Run the notebook (`#10`) and check the Docker runtime (`#9`) | `#9, #10` |
+| **Next** | Run the notebook (`#10`), verify Docker runtime/Trivy image scan (`#9`), and resolve rate limiting/edge CSP decisions (`#18`) | `#9`, `#10`, `#18` |
 | **Later** | Consider interactive synthetic-example research prediction form UI (`FEAT-001`) only after verified model/API contracts and explicit owner sign-off | `#29` |
 
 No due dates, staffing assignments, risk acceptances, or release commitments are

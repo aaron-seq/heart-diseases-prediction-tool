@@ -21,7 +21,7 @@ router = APIRouter()
 )
 async def health_check() -> APIHealthResponse:
     """
-    Comprehensive health check for the API and ML model.
+    Health check for the API and ML model.
     
     Returns:
         Detailed health status including API and model information

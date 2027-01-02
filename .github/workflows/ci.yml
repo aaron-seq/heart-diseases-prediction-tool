@@ -136,10 +136,114 @@ jobs:
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Build backend Docker image
+        id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ./backend
           push: false
+          load: true
           tags: heart-disease-backend:test
           cache-from: type=gha
           cache-to: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'type=gha,mode=max' || '' }}
+
+      - name: Smoke-test backend Docker image
+        id: smoke
+        run: |
+          set -euo pipefail
+
+          actual_user="$(docker run --rm --entrypoint whoami heart-disease-backend:test)"
+          if [ "$actual_user" != "appuser" ]; then
+            echo "Expected container user 'appuser', got '$actual_user'" >&2
+            exit 1
+          fi
+
+          # Omit --rm so startup crash logs remain available for the failure step below.
+          # ALLOWED_HOSTS and ALLOWED_ORIGINS must be JSON arrays for pydantic-settings list[str].
+          docker run -d --name api-smoke \
+            -p 127.0.0.1:8000:8000 \
+            -e 'ALLOWED_HOSTS=["localhost","127.0.0.1"]' \
+            -e 'ALLOWED_ORIGINS=["http://localhost:3000"]' \
+            heart-disease-backend:test
+
+          python3 - <<'PY'
+          import json
+          import subprocess
+          import sys
+          import time
+          import urllib.error
+          import urllib.request
+
+          base = "http://127.0.0.1:8000/api/v1"
+          deadline = time.monotonic() + 30.0
+          live_ok = False
+          last_err = None
+          while time.monotonic() < deadline:
+              running = subprocess.check_output(
+                  ["docker", "inspect", "--format", "{{.State.Running}}", "api-smoke"],
+                  text=True,
+              ).strip()
+              if running != "true":
+                  print("api-smoke container stopped before becoming live", file=sys.stderr)
+                  sys.exit(1)
+              try:
+                  with urllib.request.urlopen(f"{base}/live", timeout=2) as resp:
+                      if resp.status == 200:
+                          live_ok = True
+                          break
+                      last_err = f"HTTP {resp.status}"
+              except Exception as exc:
+                  last_err = repr(exc)
+              time.sleep(1)
+
+          if not live_ok:
+              print(f"Timed out waiting for /api/v1/live (last error: {last_err})", file=sys.stderr)
+              sys.exit(1)
+
+          with urllib.request.urlopen(f"{base}/health", timeout=5) as resp:
+              assert resp.status == 200, f"/api/v1/health returned {resp.status}"
+              health = json.loads(resp.read().decode("utf-8"))
+          assert health.get("status") == "degraded", (
+              f"Expected /api/v1/health status 'degraded', got {health.get('status')!r}"
+          )
+
+          try:
+              with urllib.request.urlopen(f"{base}/ready", timeout=5) as resp:
+                  ready_status = resp.status
+          except urllib.error.HTTPError as exc:
+              ready_status = exc.code
+              exc.close()
+          assert ready_status == 503, f"Expected /api/v1/ready HTTP 503, got {ready_status}"
+
+          print("Smoke checks passed: /live=200, /health=200 (degraded), /ready=503")
+          PY
+
+          # Execute the Dockerfile HEALTHCHECK command directly rather than waiting 40s+ start-period.
+          docker exec api-smoke python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=5)"
+
+          health_status="$(docker inspect --format '{{.State.Health.Status}}' api-smoke)"
+          echo "Docker health status: ${health_status}"
+          if [ "$health_status" = "unhealthy" ]; then
+            echo "Container healthcheck status is unhealthy" >&2
+            exit 1
+          fi
+
+      - name: Print smoke-test container logs on failure
+        if: failure() && steps.smoke.outcome == 'failure'
+        run: docker logs api-smoke || true
+
+      - name: Stop and remove smoke-test container
+        if: always()
+        run: docker rm -f api-smoke || true
+
+      # Fail on fixable HIGH/CRITICAL vulnerabilities (OS and Python). Unfixed Debian 13.8
+      # base-image findings (54 HIGH / 0 CRITICAL in run 53281541744) remain tracked in #9.
+      - name: Scan backend Docker image with Trivy
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # 0.36.0
+        with:
+          scan-type: 'image'
+          image-ref: 'heart-disease-backend:test'
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          severity: 'HIGH,CRITICAL'

@@ -38,7 +38,7 @@ Last updated: 2027-01-02, Asia/Kolkata.
   - Milestone 2: PR #25 merged, `#12` closed.
   - [Milestone 3](https://github.com/aaron-seq/heart-diseases-prediction-tool/milestone/3): PR #30 merged; `#9`, `#10`, and `#18` are still open, no due date.
 - **New issues created:** `#26` (Honest non-clinical framing, degraded UI state, and contract alignment — M3), `#27` (Harden legacy CI workflow and ignore rules — M3), `#28` (Spike: leak-free `scikit-learn` and `skops` serving baseline — `FEAT-003`, `Spike first`, Next), `#29` (Later: interactive synthetic-example research prediction form UI — `FEAT-001`, `Later`). No issue opened for rejected `FEAT-005`.
-- **Issues closed (2027-01-01):** `#1, #3, #5, #8, #12, #15, #23, #26, #27`. Open: `#4, #6, #7, #9, #10, #18, #22, #28, #29`.
+- **Issues closed on `main` (verified `2027-01-02`):** `#1`–`#8`, `#12`, `#15`, `#22` (Apache-2.0), `#23` (ESLint 10), `#26`, `#27`, `#28`. **Open (`4`):** `#9`, `#10`, `#18`, `#29`.
 - **Issue comments posted (2026-12-24):** `#1, #3, #4, #6, #8, #9, #10, #15, #18, #23`.
 - **Confidential items:** tracked solely as opaque placeholders `R-01` and `R-02` outside public issues/docs.
 
@@ -64,7 +64,7 @@ not independent human approval**.
      `python -m pip check`
      `python -m pytest tests -q`
      `python tests/smoke_api.py`
-     *(Separate linter install: `python -m pip install ruff==0.16.0 black==23.11.0`, then `python -m ruff check --select E9,F app tests` and `python -m black --check tests`.)*
+     *(Separate linter install: `python -m pip install ruff==0.16.0 black==23.11.0`, then `python -m ruff check --select E9,F app scripts tests` and `python -m black --check tests`.)*
    - From `frontend/` (Node 22/24):
      `npm ci`
      `npm run lint`
@@ -73,15 +73,15 @@ not independent human approval**.
      `npm test`
      `npm audit --omit=dev`
      `npm audit --audit-level=moderate`
-3. Inspect hosted Linux CI on `main` (both `api-startup.yml` and `ci.yml` — `frontend-tests`, `code-quality`, `security-scan` Trivy `skip-files`, and `docker-build`).
-4. Pick work from the delivery queue below, one issue and one small PR at a time. Do not close `#4, #6, #7, #9, #10, #18, #22, #28, #29` until their unmet criteria are resolved.
+3. Inspect hosted Linux CI on `main` (all 3 workflows: `api-startup.yml`, `model-baseline.yml`, and `ci.yml` — `frontend-tests`, `code-quality`, `security-scan` Trivy `0.36.0`, and `docker-build` smoke + Trivy image scan).
+4. Pick work from the 4 remaining open issues (`#9`, `#10`, `#18`, `#29`), one issue and one small PR at a time. Milestones 1 and 2 were closed on `2027-01-02` (`open_issues: 0`).
 
 ## Remaining delivery queue
 
-1. **`#28` (`FEAT-003`):** built after the owner's go on 2027-01-02 (`logistic_baseline.py`, `scripts/train_baseline.py`, `model-baseline.yml`).
-2. **`#4`:** legacy ML manifests and the manual CI job removed on 2027-01-02.
-3. **`#6`:** `cp` mapping reversed after the owner's decision on 2027-01-02 ([ADR 0003](../adr/0003-chest-pain-codes.md)); running the notebook is `#10`.
-4. **`#7`:** closed on 2027-01-02.
-5. **`#9`:** Docker image build, non-root runtime, and `HEALTHCHECK` verification in an environment with a Docker daemon.
-6. **`#22`:** Apache-2.0 chosen and added; the owner closes the issue.
-7. **`#29` (`FEAT-001`, Later):** consider synthetic-example prediction form UI only after verified model/API contract and owner approval.
+1. **`#9`:** Verify hosted Docker smoke test and Trivy image scan in CI on the follow-up PR; decide API-only vs optional ML image layer and digest pinning.
+2. **`#10`:** Execute the notebook in a pinned TensorFlow runtime (or explicitly archive it in favor of `train_baseline.py`). URL/redirect guards were aligned with `dataset_fetch.py` on `2027-01-02`.
+3. **`#18`:** Decide edge vs in-app rate limiting and confirm deployed CSP/HSTS headers (baseline headers added in `frontend/vercel.json` and `render.yaml`; unused `DATABASE_URL`/`SECRET_KEY` removed).
+4. **`#29` (`FEAT-001`, Later):** Consider synthetic-example research prediction form UI only after owner approval, deployed CSP, and ML deployment decision.
+5. **Repository settings (maintainer-only):** Fix About `description` typo (`"state-of-the- art"`), add GitHub topics, and consider enabling Private Vulnerability Reporting, `secret_scanning`, `dependabot_security_updates`, and branch protection on `main` (do **not** mark path-filtered `model-baseline.yml` as required).
+
+Completed items retained for reference: `#28` (`FEAT-003`, PR `#47`), `#4` (PR `#49`), `#6` mapping (PR `#50`, [ADR 0003](../adr/0003-chest-pain-codes.md)), `#7` (closed `2027-01-02`), `#22` (Apache-2.0, PR `#46`), `#23` (ESLint 10, PR `#30`).

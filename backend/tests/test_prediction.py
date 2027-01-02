@@ -291,3 +291,33 @@ def test_prediction_when_model_unavailable(client, service, patient_data):
     resp = client.post("/api/v1/predict", json={"patient_data": patient_data})
     assert resp.status_code == 503
     assert service.predictor.prediction_inputs == []
+
+
+@pytest.mark.parametrize("bad_bool", [True, False])
+def test_major_vessels_colored_rejects_booleans(
+    client, service, patient_data, bad_bool
+):
+    from app.models.schemas import PatientHealthData
+
+    payload = dict(patient_data, major_vessels_colored=bad_bool)
+    with pytest.raises(ValidationError):
+        PatientHealthData(**payload)
+    resp = client.post("/api/v1/predict", json={"patient_data": payload})
+    assert resp.status_code == 422
+    assert service.predictor.prediction_inputs == []
+
+
+def test_explain_prediction_true_is_ignored_and_recommendations_stay_empty(
+    client, service, patient_data
+):
+    resp = client.post(
+        "/api/v1/predict",
+        json={"patient_data": patient_data, "explain_prediction": True},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["primary_risk_factors"] == []
+    assert body["protective_factors"] == []
+    assert body["lifestyle_recommendations"] == []
+    assert body["medical_recommendations"] == []
+    assert len(service.predictor.prediction_inputs) == 1

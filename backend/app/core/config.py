@@ -46,12 +46,6 @@ class ApplicationSettings(BaseSettings):
     # ML Model Settings
     model_path: str = "models/saved_models"
 
-    # Database Settings
-    database_url: str = "sqlite:///./app.db"
-
-    # Security Settings
-    secret_key: str = ""
-
     # Logging Settings
     log_level: str = "INFO"
     log_file: Optional[str] = None
@@ -68,6 +62,10 @@ class ApplicationSettings(BaseSettings):
         for origin in origins:
             if not isinstance(origin, str) or not origin or origin != origin.strip():
                 raise ValueError(f"Invalid CORS origin: {origin!r}")
+            if any(ord(ch) < 32 or ord(ch) == 127 for ch in origin):
+                raise ValueError(
+                    f"CORS origin must not contain control characters: {origin!r}"
+                )
             if origin == "*" or "*" in origin:
                 raise ValueError("Wildcard CORS origins are not allowed")
             parsed = urlsplit(origin)
@@ -98,6 +96,10 @@ class ApplicationSettings(BaseSettings):
         for host in hosts:
             if not isinstance(host, str):
                 raise ValueError(f"Invalid allowed host: {host!r}")
+            if any(ord(ch) < 32 or ord(ch) == 127 for ch in host):
+                raise ValueError(
+                    f"Allowed host must not contain control characters: {host!r}"
+                )
             cleaned = host.strip()
             if not cleaned:
                 raise ValueError(f"Invalid allowed host: {host!r}")

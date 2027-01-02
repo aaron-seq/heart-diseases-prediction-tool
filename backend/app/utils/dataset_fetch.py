@@ -24,7 +24,10 @@ def _sanitize_url_for_log(url: str) -> str:
     """Format scheme://host[:port]/path without userinfo, query, fragment, or control chars."""
     if not isinstance(url, str):
         return "<invalid-url>"
-    parsed = urlsplit(url)
+    try:
+        parsed = urlsplit(url)
+    except ValueError:
+        return "<invalid-url>"
     scheme = _CONTROL_CHARS_RE.sub("", parsed.scheme)
     host = _CONTROL_CHARS_RE.sub("", parsed.hostname or "")
     if ":" in host and not host.startswith("["):
@@ -78,6 +81,12 @@ class _HttpsOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         try:
             _validate_dataset_url(newurl, self.allowed_hosts)
+            if _is_canonical_uci_cleveland(newurl):
+                parsed = urlsplit(newurl)
+                if parsed.query or parsed.fragment or "?" in newurl or "#" in newurl:
+                    raise ValueError(
+                        "Canonical UCI dataset URL must not include query or fragment"
+                    )
         except ValueError:
             raise ValueError(
                 f"Refusing redirect target: {_sanitize_url_for_log(newurl)}"

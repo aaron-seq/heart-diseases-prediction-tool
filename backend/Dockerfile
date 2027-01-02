@@ -1,21 +1,28 @@
 # Multi-stage build for optimized API-only production image
-# Note: Prediction/readiness stay degraded (503) until issues #4/#7 supply real artifacts.
+# Note: API-only image; requirements-ml.txt is omitted by design, so prediction/readiness stay degraded (503) unless an ML runtime and valid artifacts are supplied.
 FROM python:3.11-slim AS builder
 
 WORKDIR /build
 
-# Install hash-locked API dependencies into an isolated venv (no gcc/g++ needed)
+# Install hash-locked API dependencies into an isolated venv (no gcc/g++ needed),
+# then remove pip/setuptools so unused build tooling and vendored CVEs do not ship at runtime.
 COPY requirements-api.txt .
 RUN python -m venv /opt/venv \
-    && /opt/venv/bin/pip install --no-cache-dir --require-hashes -r requirements-api.txt
+    && /opt/venv/bin/pip install --no-cache-dir --require-hashes -r requirements-api.txt \
+    && /opt/venv/bin/pip uninstall -y pip setuptools wheel
 
 # Runtime stage
 FROM python:3.11-slim
 
 WORKDIR /app
 
-# Copy isolated venv from builder
+# Copy isolated venv from builder and strip unused base-image packaging tools
 COPY --from=builder /opt/venv /opt/venv
+RUN rm -rf /usr/local/lib/python3.11/site-packages/pip* \
+           /usr/local/lib/python3.11/site-packages/setuptools* \
+           /usr/local/lib/python3.11/site-packages/wheel* \
+           /usr/local/bin/pip* \
+           /usr/local/bin/wheel*
 ENV PATH="/opt/venv/bin:$PATH"
 
 # Create non-root user for security

@@ -18,12 +18,12 @@ repository owner. Technical one-way-door records are in
 ### `FEAT-002`: Honest non-clinical API outputs
 
 - **Decision:** **Build now** (implemented in `9c499bb` / `ac42ed4`, `#26`).
-- **Skeptic prevailed:** An initial draft kept threshold-keyed lifestyle and medical advice strings. The skeptic rejected hard-coded health advice as unsafe and unsupported on a non-clinical research prototype. `_generate_recommendations` now returns `{"lifestyle": [], "medical": []}` ([`ml_service.py:174-180`](../../backend/app/services/ml_service.py#L174)), keeping empty arrays on the wire for compatibility ([`schemas.py:147-152`](../../backend/app/models/schemas.py#L147)).
+- **Skeptic prevailed:** An initial draft kept threshold-keyed lifestyle and medical advice strings. The skeptic rejected hard-coded health advice as unsafe and unsupported on a non-clinical research prototype. `_generate_recommendations` now returns `{"lifestyle": [], "medical": []}` ([`ml_service.py:179-185`](../../backend/app/services/ml_service.py#L179)), keeping empty arrays on the wire for compatibility ([`schemas.py:147-152`](../../backend/app/models/schemas.py#L147)).
 - **Frontend alignment:** `App.tsx` renders an explicit `degraded` state (rejecting unexpected 200 payloads) and `<p role="note">` non-clinical disclaimer ([`App.tsx:4,18-20,22,34-36`](../../frontend/src/App.tsx#L4)).
 
 ### `FEAT-003`: Leak-free `scikit-learn` and `skops` serving baseline
 
-- **Decision:** **Spike first** — tracked in [#28](https://github.com/aaron-seq/heart-diseases-prediction-tool/issues/28) (Next). **Scratch spike completed `2026-12-31` (code not merged):** conditional **Go** on `LogisticRegression(max_iter=1000)` + `skops==0.16.0` (`0` runtime CVEs across 11 packages, static `trusted=("numpy.dtype",)`, 5×10 CV ROC-AUC `0.9145 ± 0.0325`); see [engineering-evidence.md](../engineering-evidence.md).
+- **Decision:** **Spike first** → **Built** (`#28`, PR `#47`, closed `2027-01-02`). Scratch spike completed `2026-12-31` (conditional **Go** on `LogisticRegression(max_iter=1000)` + `skops==0.16.0`, `0` runtime CVEs across 11 packages, static `trusted=("numpy.dtype",)`, 5×10 CV ROC-AUC `0.9145 ± 0.0325`); subsequently implemented in [`logistic_baseline.py`](../../backend/app/models/logistic_baseline.py), [`train_baseline.py`](../../backend/scripts/train_baseline.py), and [`model-baseline.yml`](../../.github/workflows/model-baseline.yml) ([ADR 0002](../adr/0002-scikit-learn-baseline.md)).
 - **Rationale:** Legacy ML manifests carry known CVEs (canonical counts in [engineering-evidence.md](../engineering-evidence.md#legacy-ml-dependency-scans)), dominated by `mlflow==2.8.1`. [`skops`](https://pypi.org/project/skops/) `0.16.0` (MIT, PyPI Sept 23, 2026; `CVE-2025-54412`, `CVE-2025-54413` fixed `0.12.0`, `CVE-2025-54886` fixed `0.13.0`) avoids arbitrary `joblib` deserialization for `scikit-learn` models, though it has no native Keras support. Time-boxed spike evaluates fit quality, artifact safety, and dependency scan count before replacing or fixing `#4`.
 
 ### `FEAT-004`: Strict Pydantic v2 request/response contracts
@@ -39,7 +39,7 @@ repository owner. Technical one-way-door records are in
 ### `FEAT-006`: Explicit categorical preprocessing and notebook integrity
 
 - **Decision:** **Build now** (implemented in `9c499bb` backend + `ddb705e` notebook, `#6` / `#26`).
-- **Scope:** Explicit `NUMERIC_FEATURES` / `CATEGORICAL_FEATURES` and `PREPROCESSING_VERSION = "2.0.0-explicit-categorical"` plus `NaN` target `ValueError` in `data_preprocessing.py:33-35,119-176`; stdlib-only allowlisted HTTPS + 64-char hex SHA-256 verification in [`dataset_fetch.py`](../../backend/app/utils/dataset_fetch.py); HTTPS-only fetch (HTTPS-only redirects, 1 MiB cap, `hmac.compare_digest` SHA-256 verification), seeded SHAP sampling + warning cell, continuous-probability ROC-AUC, fixed RNG seeds, `numeric_only=True` heatmap, and CC BY 4.0 / Kaggle / `cp` caveats in [`Enhanced2025_Heart_Disease_Prediction.ipynb`](../../Enhanced2025_Heart_Disease_Prediction.ipynb) (lines `81-107`).
+- **Scope:** Explicit `NUMERIC_FEATURES` / `CATEGORICAL_FEATURES` and `PREPROCESSING_VERSION = "2.0.0-explicit-categorical"` plus `NaN` target `ValueError` in historical `data_preprocessing.py` (replaced by [`logistic_baseline.py`](../../backend/app/models/logistic_baseline.py) and [`train_baseline.py`](../../backend/scripts/train_baseline.py) in PR `#47`); stdlib-only allowlisted HTTPS + 64-char hex SHA-256 verification in [`dataset_fetch.py`](../../backend/app/utils/dataset_fetch.py); matching inline HTTPS/allowlist/redirect/1 MiB/`hmac.compare_digest` SHA-256 guards, seeded SHAP sampling + warning cell, continuous-probability ROC-AUC, fixed RNG seeds, `numeric_only=True` heatmap, and CC BY 4.0 / Kaggle / `cp` caveats in [`Enhanced2025_Heart_Disease_Prediction.ipynb`](../../Enhanced2025_Heart_Disease_Prediction.ipynb) (lines `79-175`).
 
 ## Human owner decisions
 
@@ -52,4 +52,4 @@ repository owner. Technical one-way-door records are in
 
 ## Deferred decisions
 
-- **Branch protection / Dependabot / secret scanning:** Disabled/404 on GitHub as of 2026-12-24; enabling repository settings requires maintainer action outside this branch.
+- **Branch protection / Dependabot alerts / secret scanning / Private Vulnerability Reporting:** Disabled/404 on GitHub as of `2027-01-02`; enabling repository settings requires maintainer action outside this branch. (Dependabot monthly version updates are configured in `.github/dependabot.yml`.)
