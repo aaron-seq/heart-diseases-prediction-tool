@@ -286,3 +286,69 @@ def test_oversized_model_file_is_rejected(baseline, artifact, monkeypatch):
     monkeypatch.setattr(baseline, "MAX_MODEL_BYTES", 10)
     with pytest.raises(ValueError, match="larger than"):
         baseline.LogisticBaselinePredictor(str(artifact)).load_model()
+
+
+def test_model_archive_with_too_many_members_is_rejected(baseline, artifact):
+    import io
+    import zipfile
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as archive:
+        for i in range(65):
+            archive.writestr(f"entry_{i}.bin", b"x")
+    payload = buf.getvalue()
+    (artifact / baseline.MODEL_FILENAME).write_bytes(payload)
+    rewrite_metadata(
+        baseline, artifact, artifact_sha256=hashlib.sha256(payload).hexdigest()
+    )
+    with pytest.raises(ValueError, match="members"):
+        baseline.LogisticBaselinePredictor(str(artifact)).load_model()
+
+
+@pytest.mark.parametrize("bad_literal", ["NaN", "Infinity", "-Infinity"])
+def test_metadata_with_non_standard_json_constant_is_rejected(
+    baseline, artifact, bad_literal
+):
+    path = artifact / baseline.METADATA_FILENAME
+    meta = json.loads(path.read_text(encoding="utf-8"))
+    raw = json.dumps(meta)[:-1] + f', "test_accuracy": {bad_literal}}}'
+    path.write_text(raw, encoding="utf-8")
+    with pytest.raises(ValueError):
+        baseline.LogisticBaselinePredictor(str(artifact)).load_model()
+
+
+@pytest.mark.parametrize("bad_value", [float("nan"), float("inf"), float("-inf")])
+def test_direct_predict_rejects_non_finite_features(baseline, trained, bad_value):
+    predictor = baseline.LogisticBaselinePredictor(str(trained[0]))
+    predictor.load_model()
+    values = [55, 1, 1, 130, 245, 0, 0, 150, 0, 1.0, 1, 0, 3]
+    record = dict(zip(baseline.FEATURE_NAMES, values))
+    record["oldpeak"] = bad_value
+    with pytest.raises(ValueError, match="finite"):
+        predictor.predict_heart_disease_risk(record)
+
+
+@pytest.mark.parametrize("bad_target", [b"inf", b"-inf", b"nan"])
+def test_parse_dataset_rejects_non_finite_target(training, bad_target):
+    row = b"63.0,1.0,1.0,145.0,233.0,1.0,2.0,150.0,0.0,2.3,3.0,0.0,6.0,"
+    with pytest.raises(ValueError):
+        training.parse_dataset(row + bad_target + b"\n")
+
+
+def test_evaluate_negates_only_negative_scorers(training, dataset, monkeypatch):
+    def fake_cross_validate(*_args, **_kwargs):
+        return {
+            "test_roc_auc": np.array([-0.1, -0.1]),
+            "test_pr_auc": np.array([0.8, 0.8]),
+            "test_brier": np.array([-0.12, -0.12]),
+            "test_log_loss": np.array([-0.34, -0.34]),
+            "test_accuracy": np.array([0.75, 0.75]),
+        }
+
+    monkeypatch.setattr(training, "cross_validate", fake_cross_validate)
+    reported = training.evaluate(*dataset, repeats=1)
+    assert reported["roc_auc"]["mean"] == -0.1
+    assert reported["pr_auc"]["mean"] == 0.8
+    assert reported["brier"]["mean"] == 0.12
+    assert reported["log_loss"]["mean"] == 0.34
+    assert reported["accuracy"]["mean"] == 0.75

@@ -39,9 +39,31 @@ def test_env_example_loads_cleanly_in_settings(tmp_path, monkeypatch):
     assert settings.enable_credentials is False
     assert settings.reload is False
     assert settings.log_file is None
-    assert settings.secret_key == ""
     assert "non-clinical" in settings.api_description.lower()
-    assert settings.database_url == "sqlite:///./app.db"
+    assert not hasattr(settings, "secret_key")
+    assert not hasattr(settings, "database_url")
+
+
+@pytest.mark.parametrize(
+    "removed_key,removed_value",
+    [
+        ("DATABASE_URL", "sqlite:///./app.db"),
+        ("SECRET_KEY", "not-used"),
+    ],
+)
+def test_removed_settings_rejected_in_env_file_and_kwargs(
+    tmp_path, monkeypatch, removed_key, removed_value
+):
+    env_file = tmp_path / ".env"
+    env_file.write_text(f"{removed_key}={removed_value}\n", encoding="utf-8")
+    config_mod = _fresh_config_module(monkeypatch)
+
+    with pytest.raises(ValidationError):
+        config_mod.ApplicationSettings(_env_file=env_file)
+    with pytest.raises(ValidationError):
+        config_mod.ApplicationSettings(
+            _env_file=None, **{removed_key.lower(): removed_value}
+        )
 
 
 def test_unknown_os_env_var_does_not_fail_settings(monkeypatch):
@@ -66,6 +88,13 @@ def test_unknown_os_env_var_does_not_fail_settings(monkeypatch):
         "http://user:pass@example.com",
         "not-a-url",
         "http://",
+        "http://example.com\r\n",
+        "http://example.com\nX-Injected: 1",
+        "http://example.com\r",
+        "http://example.com\t",
+        "http://example.com\x00",
+        "http://example.com\x1b",
+        "http://example.com\x7f",
     ],
 )
 def test_allowed_origins_validator_rejects_invalid(monkeypatch, origin):

@@ -48,8 +48,8 @@ def parse_dataset(payload: bytes) -> Tuple[np.ndarray, np.ndarray]:
     table = np.array(
         [[np.nan if cell.strip() == "?" else float(cell) for cell in r] for r in rows]
     )
-    if np.isnan(table[:, -1]).any():
-        raise ValueError("Target column contains missing values")
+    if not np.isfinite(table[:, -1]).all():
+        raise ValueError("Target column contains missing or non-finite values")
     return table[:, :-1], (table[:, -1] > 0).astype(int)
 
 
@@ -64,7 +64,12 @@ def evaluate(features: np.ndarray, target: np.ndarray, repeats: int = 10) -> Dic
     )
     return {
         name: {
-            "mean": round(abs(float(scores[f"test_{name}"].mean())), 4),
+            "mean": round(
+                -float(scores[f"test_{name}"].mean())
+                if SCORERS[name].startswith("neg_")
+                else float(scores[f"test_{name}"].mean()),
+                4,
+            ),
             "std": round(float(scores[f"test_{name}"].std()), 4),
         }
         for name in SCORERS

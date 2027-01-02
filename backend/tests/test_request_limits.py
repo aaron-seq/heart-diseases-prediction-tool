@@ -76,3 +76,122 @@ def test_only_predict_accepts_post(client, service):
     assert posts == [PREDICT]
     assert client.post("/api/v1/retrain-model").status_code == 404
     assert service.predictor.training_calls == 0
+
+
+async def _run_limit_middleware(middleware, headers, chunks):
+    messages = []
+    sent_chunks = iter(
+        [
+            {"type": "http.request", "body": chunk, "more_body": i < len(chunks) - 1}
+            for i, chunk in enumerate(chunks)
+        ]
+    )
+
+    async def receive():
+        return next(
+            sent_chunks, {"type": "http.request", "body": b"", "more_body": False}
+        )
+
+    async def send(message):
+        messages.append(message)
+
+    scope = {
+        "type": "http",
+        "method": "POST",
+        "path": PREDICT,
+        "headers": headers,
+    }
+    await middleware(scope, receive, send)
+    start = next(msg for msg in messages if msg["type"] == "http.response.start")
+    body = b"".join(
+        msg.get("body", b"") for msg in messages if msg["type"] == "http.response.body"
+    )
+    return start["status"], json.loads(body)
+
+
+@pytest.mark.parametrize(
+    "raw_headers",
+    [
+        [(b"content-length", b"abc")],
+        [(b"content-length", b" 10")],
+        [(b"content-length", b"10 ")],
+        [(b"content-length", b"+10")],
+        [(b"content-length", b"10.5")],
+        [(b"content-length", b"")],
+        [(b"content-length", b"-1")],
+        [(b"content-length", b"1" * 11)],
+        [(b"content-length", b"9" * 11)],
+        [(b"content-length", b"10"), (b"content-length", b"20")],
+        [(b"content-length", b"100000"), (b"content-length", b"abc")],
+    ],
+)
+def test_invalid_content_length_returns_400(application_modules, raw_headers):
+    import asyncio
+    from app.core.request_limits import (
+        MAX_REQUEST_BODY_BYTES,
+        RequestBodyLimitMiddleware,
+    )
+
+    called = False
+
+    async def downstream(_scope, _receive, _send):
+        nonlocal called
+        called = True
+
+    middleware = RequestBodyLimitMiddleware(
+        downstream, max_bytes=MAX_REQUEST_BODY_BYTES
+    )
+    status, payload = asyncio.run(
+        _run_limit_middleware(middleware, raw_headers, [b"{}"])
+    )
+    assert status == 400
+    assert "detail" in payload
+    assert called is False
+
+
+def test_duplicate_identical_content_length_is_allowed(application_modules):
+    import asyncio
+    from starlette.responses import JSONResponse
+    from app.core.request_limits import RequestBodyLimitMiddleware
+
+    async def downstream(scope, receive, send):
+        await JSONResponse({"ok": True})(scope, receive, send)
+
+    middleware = RequestBodyLimitMiddleware(downstream, max_bytes=64)
+    status, payload = asyncio.run(
+        _run_limit_middleware(
+            middleware,
+            [(b"content-length", b"2"), (b"content-length", b"2")],
+            [b"{}"],
+        )
+    )
+    assert status == 200
+    assert payload == {"ok": True}
+
+
+def test_oversized_single_chunk_returns_413_without_buffering(
+    application_modules, monkeypatch
+):
+    import asyncio
+    from app.core import request_limits
+
+    class TrackingByteArray(bytearray):
+        def __iadd__(self, other):
+            if len(self) + len(other) > 16:
+                raise AssertionError("buffered chunk past max_bytes")
+            return super().__iadd__(other)
+
+    monkeypatch.setattr(request_limits, "bytearray", TrackingByteArray, raising=False)
+    called = False
+
+    async def downstream(_scope, _receive, _send):
+        nonlocal called
+        called = True
+
+    middleware = request_limits.RequestBodyLimitMiddleware(downstream, max_bytes=16)
+    status, payload = asyncio.run(
+        _run_limit_middleware(middleware, [], [b"x" * 10, b"y" * 7])
+    )
+    assert status == 413
+    assert payload == {"detail": "Request body too large"}
+    assert called is False

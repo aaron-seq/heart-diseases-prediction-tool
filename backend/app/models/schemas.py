@@ -6,7 +6,7 @@ from enum import Enum
 import math
 from typing import List, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 RISK_DECISION_THRESHOLD = 0.5
@@ -111,6 +111,14 @@ class PatientHealthData(BaseModel):
     thalassemia_type: ThalassemiaType = Field(
         ..., description="Thalassemia test result"
     )
+
+    @field_validator("major_vessels_colored", mode="before")
+    @classmethod
+    def reject_bool_major_vessels_colored(cls, value):
+        """Reject boolean values instead of coercing True/False to 1/0."""
+        if isinstance(value, bool):
+            raise ValueError("major_vessels_colored must be an integer, not a boolean")
+        return value
 
 
 class HeartDiseaseRiskPrediction(BaseModel):
